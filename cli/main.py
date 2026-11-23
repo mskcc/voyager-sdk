@@ -120,18 +120,18 @@ def run_operator(request_id, pairs, runs, dry_run):
         operator_runner.submit_runs(jobs)
 
 @operator.command("run_production")
-@click.option("--operator-class", help="OperatorClass")
 @click.option("--request-id", help="Run Operator based on metadata key igoRequestId")
 @click.option("--pairs", help="Run Operator based on T/N Pairs (path to file)")
+@click.option("--run", "runs", multiple=True, help="Run Operator based on previous run id (repeat for multiple)")
 @click.option("--job-group", help="Job Group Id")
 @click.option("--job-group-notifier", help="Job Group Notifier Id")
-def run_production(operator_class, request_id, pairs):
-    # TODO: Implement how are we running it in production
-    current_path = os.getcwd()
-    operator_configuration = OperatorConfiguration.load()
-    operator_runner = OperatorRunner(current_path)
-    # jobs = operator_runner.run_production(operator_class, request_id, pairs)
-    # print(json.dumps(jobs, indent=4))
+def run_production(request_id, pairs, runs, job_group, job_group_notifier):
+    """Dump (as JSON on stdout) the jobs Beagle will run. Entrypoint of the packaged operator image."""
+    operator_runner = OperatorRunner(os.getcwd())
+    jobs = operator_runner.run_production(request_id, pairs, list(runs),
+                                          job_group_id=job_group,
+                                          job_group_notifier_id=job_group_notifier)
+    print(json.dumps(jobs, indent=4))
 
 
 @operator.command("register")

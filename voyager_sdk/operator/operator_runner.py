@@ -21,33 +21,38 @@ class OperatorRunner(object):
         self.operator_config = OperatorConfiguration.load()
 
     def run(self, request_id=None, pairs=None, runs=None):
+        """Dev workflow: load the operator from the project directory and return its jobs."""
         operator = self.operator_config.operator
         operator_path = f"{operator.package_name}.{operator.class_name}"
         file_path = self.path + "/" + operator.package_name + "/" + f"{operator.package_name}.py"
         OperatorClass = OperatorFactory.import_operator(operator_path, file_path)
+        return self._get_jobs(OperatorClass, request_id, pairs, runs)
+
+    def run_production(self, request_id=None, pairs=None, runs=None, job_group_id=None, job_group_notifier_id=None):
+        """
+        Production workflow (inside the packaged image): load the pip-installed operator
+        and return the jobs Beagle will submit.
+        """
+        operator = self.operator_config.operator
+        # Generated layout: <package>/<package>.py defines <ClassName>
+        class_path = f"{operator.package_name}.{operator.package_name}.{operator.class_name}"
+        OperatorClass = OperatorFactory.import_installed_operator(class_path)
+        return self._get_jobs(OperatorClass, request_id, pairs, runs,
+                              job_group_id=job_group_id, job_group_notifier_id=job_group_notifier_id)
+
+    def _get_jobs(self, OperatorClass, request_id=None, pairs=None, runs=None, **extra):
+        pipeline = self.operator_config.pipeline.to_dict()
         if request_id:
-            operator_instance = OperatorClass(request_id=request_id, pipeline=self.operator_config.pipeline.to_dict())
+            operator_instance = OperatorClass(request_id=request_id, pipeline=pipeline, **extra)
         elif pairs:
             with open(pairs, "r") as f:
                 pairs_dict = json.load(f)
-            operator_instance = OperatorClass(pairs=pairs_dict, pipeline=self.operator_config.pipeline.to_dict())
+            operator_instance = OperatorClass(pairing=pairs_dict, pipeline=pipeline, **extra)
         elif runs:
-            operator_instance = OperatorClass(runs=runs, pipeline=self.operator_config.pipeline.to_dict())
+            operator_instance = OperatorClass(run_ids=list(runs), pipeline=pipeline, **extra)
         else:
-            raise MissingArgumentsException("--request-id or --pairs needs to be defined")
-        jobs = operator_instance.get_jobs()
-        return jobs
-
-    # def run_production(self, operator_class, request_id=None, pairs=None):
-    #     OperatorClass = OperatorFactory.import_installed_operator(operator_class)
-    #     if request_id:
-    #         operator_instance = OperatorClass(request_id=request_id, pipeline=self.operator_config.pipeline)
-    #     elif pairs:
-    #         with open(pairs, "r") as f:
-    #             pairs_dict = json.load(f)
-    #         operator_instance = OperatorClass(pairs=pairs_dict, pipeline=self.operator_config.pipeline)
-    #     jobs = operator_instance.get_jobs()
-    #     return jobs
+            raise MissingArgumentsException("--request-id, --pairs or --run needs to be defined")
+        return operator_instance.get_jobs()
 
     def register(self):
         repo = Repo(self.path)

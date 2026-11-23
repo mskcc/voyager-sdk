@@ -15,13 +15,13 @@ from voyager_sdk.file_repository import FileRepository
 from voyager_sdk.protocols.processors.file_processor import FileProcessor
 
 
-class $operator_name:
-    """Base operator class for the SDK"""
+class $operator_name(Operator):
+    """Operator class for the SDK"""
 
     def __init__(
             self,
             request_id=None,
-            runs=[],
+            run_ids=None,
             pipeline=None,
             pairing=None,
             output_directory_prefix=None,
@@ -31,7 +31,7 @@ class $operator_name:
             **kwargs):
         """
         request_id: metadata key:igoRequestId
-        runs: runs[]
+        run_ids: ids of previous runs
         pipeline: {
             "pipeline_format": "",
             "pipeline_link": "",
@@ -40,9 +40,18 @@ class $operator_name:
         },
         file_group: file_group_id
         """
-        super().__init__(request_id, runs, pipeline, pairing, output_directory_prefix, file_group, job_group_id,
-                         job_group_notifier_id)
-        
+        super().__init__(
+            request_id=request_id,
+            run_ids=run_ids or [],
+            pipeline=pipeline,
+            pairing=pairing,
+            output_directory_prefix=output_directory_prefix,
+            file_group=file_group,
+            job_group_id=job_group_id,
+            job_group_notifier_id=job_group_notifier_id,
+            **kwargs)
+
+
     def get_jobs(self):
         """
         :return:  A list of dicts where each dict contains
@@ -100,7 +109,8 @@ class OperatorBootstrapper(object):
                                                os.path.join(operator_directory, "setup.py"))
         OperatorBootstrapper.copy_package_file("templates/__init__.py.template",
                                                os.path.join(package_directory, "__init__.py"))
-        OperatorBootstrapper.copy_package_file("templates/Dockerfile.template", os.path.join(package_directory, "Dockerfile"))
+        OperatorBootstrapper.copy_package_file("templates/Dockerfile.template", os.path.join(operator_directory, "Dockerfile"))
+        OperatorBootstrapper.copy_package_file("templates/dockerignore.template", os.path.join(operator_directory, ".dockerignore"))
         OperatorBootstrapper.update_setup_py(operator_name, main_directory, operator_directory)
 
         input_schema_path = OperatorConfiguration.input_schema_path(operator_directory)
