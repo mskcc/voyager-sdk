@@ -2,6 +2,7 @@ import os
 import json
 from pathlib import Path
 from voyager_sdk.protocols.pipeline_resolver import PipelineResolver
+from exceptions.operator_exceptions import PipelineSchemaNotFoundException
 
 
 class NextflowResolver(PipelineResolver):
@@ -10,10 +11,24 @@ class NextflowResolver(PipelineResolver):
 
     def resolve(self):
         location = self._git_clone()
-        with open(os.path.join(location, "nextflow_schema.json"), "r") as f:
-            nextflow_schema = json.load(f)
+        schema_path = os.path.join(location, "nextflow_schema.json")
+        template_path = os.path.join(location, "inputs.template.json")
+        if os.path.exists(schema_path):
+            # nf-core style pipeline: derive inputs from nextflow_schema.json
+            with open(schema_path, "r") as f:
+                nextflow_schema = json.load(f)
             inputs = self.schemas2template(nextflow_schema, location)
-            pipeline = {"inputs": inputs}
+            pipeline = {"inputs": inputs, "Th": True}
+        elif os.path.exists(template_path):
+            # Non nf-core pipeline: inputs are described by inputs.template.json
+            with open(template_path, "r") as f:
+                pipeline = json.load(f)
+            pipeline["nfcore"] = False
+        else:
+            raise PipelineSchemaNotFoundException(
+                f"Neither nextflow_schema.json nor inputs.template.json found in {self.github}"
+                f"{' @ ' + self.version if self.version else ''}"
+            )
         return pipeline
 
     def schemas2template(self, nextflow_schema, location):

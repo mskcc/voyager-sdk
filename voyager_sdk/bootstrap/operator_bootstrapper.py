@@ -75,6 +75,8 @@ class OperatorBootstrapper(object):
         main_directory = operator_file_name.replace("_", "-")
         operator_package = operator_file_name
         operator_directory = os.path.join(base_dir, main_directory)
+        # Resolve first so an invalid pipeline fails before anything is created on disk
+        pipeline_schema = PipelineCache.get_pipeline(pipeline_format, pipeline_link, pipeline_version, pipeline_endpoint)
         Path(operator_directory).mkdir(parents=True, exist_ok=True)
         config_path = OperatorConfiguration.config_path(operator_directory)
         OperatorBootstrapper.initialize_config(config_path,
@@ -84,7 +86,8 @@ class OperatorBootstrapper(object):
                                                pipeline_link,
                                                pipeline_version,
                                                pipeline_endpoint,
-                                               pipeline_format)
+                                               pipeline_format,
+                                               pipeline_schema.get("nfcore"))
         package_directory = os.path.join(operator_directory, operator_package)
         Path(package_directory).mkdir(parents=True, exist_ok=True)
         operator_file = os.path.join(package_directory, f"{operator_file_name}.py")
@@ -99,7 +102,6 @@ class OperatorBootstrapper(object):
                                                os.path.join(package_directory, "__init__.py"))
         OperatorBootstrapper.update_setup_py(operator_name, main_directory, operator_directory)
 
-        pipeline_schema = PipelineCache.get_pipeline(pipeline_format, pipeline_link, pipeline_version, pipeline_endpoint)
         input_schema_path = OperatorConfiguration.input_schema_path(operator_directory)
         OperatorBootstrapper.initialize_input_schema(input_schema_path, pipeline_schema["inputs"])
 
@@ -127,7 +129,7 @@ class OperatorBootstrapper(object):
             f.write(updated_content)
 
     @staticmethod
-    def initialize_config(config_path, operator_name, operator_package, pipeline_name, pipeline_link, pipeline_version, pipeline_entrypoint, pipeline_format):
+    def initialize_config(config_path, operator_name, operator_package, pipeline_name, pipeline_link, pipeline_version, pipeline_entrypoint, pipeline_format, nfcore=None):
         Path(config_path).parent.mkdir(parents=True, exist_ok=True)
         config = {
             "pipeline": {
@@ -144,6 +146,8 @@ class OperatorBootstrapper(object):
                 "package_name": operator_package
             }
         }
+        if nfcore is not None:
+            config["pipeline"]["nfcore"] = nfcore
         with open(config_path, "w") as f:
             json.dump(config, f, indent=4)
 

@@ -59,22 +59,17 @@ def operator():
 
 
 @operator.command("create")
-@click.option("--name", help="Operator class name (example: PipelineXOperator)")
-@click.option("--pipeline_name", help="Pipeline name (example: Pipeline 1.0.0)")
-@click.option("--pipeline_github", help="Pipeline github repository")
-@click.option("--pipeline_github_version", help="Pipeline github version (tag or branch)")
-@click.option("--pipeline_entrypoint", help="Pipeline script (cwl or nf)")
-@click.option('--format',
+@click.option("--name", required=True, help="Operator class name (example: PipelineXOperator)")
+@click.option("--pipeline_name", required=True, help="Pipeline name (example: Pipeline 1.0.0)")
+@click.option("--pipeline_github", required=True, help="Pipeline github repository")
+@click.option("--pipeline_github_version", required=True, help="Pipeline github version (tag or branch)")
+@click.option("--pipeline_entrypoint", required=True, help="Pipeline script (cwl or nf)")
+@click.option('--format', required=True,
               type=click.Choice(['CWL', 'NF'], case_sensitive=False), help="Pipeline script format (CWL or NF)")
 def create_operator(name, pipeline_name, pipeline_github, pipeline_github_version, pipeline_entrypoint, format):
     print(f"Bootstrapping Operator {name} for Pipeline")
     current_dir = os.getcwd()
-    if format == "CWL":
-        pipeline_format = ProtocolType.CWL
-    elif format == "NF":
-        pipeline_format = ProtocolType.NEXTFLOW
-    else:
-        exit(1)
+    pipeline_format = ProtocolType.CWL if format.upper() == "CWL" else ProtocolType.NEXTFLOW
     try:
         OperatorBootstrapper.initialize(name,
                                         current_dir,
@@ -85,6 +80,7 @@ def create_operator(name, pipeline_name, pipeline_github, pipeline_github_versio
                                         pipeline_format)
     except Exception as e:
         print(e)
+        exit(1)
 
 
 @operator.command("run")
