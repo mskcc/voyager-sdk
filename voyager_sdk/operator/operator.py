@@ -1,6 +1,7 @@
 import logging
 from config import Config
 from voyager_sdk.file_repository import FileRepository
+from voyager_sdk.run_repository import RunRepository
 from voyager_sdk.protocols.pipeline_cache import PipelineCache
 
 
@@ -49,6 +50,17 @@ class Operator(object):
         :return: ([RunCreator])
         """
         return self._jobs
+
+    def get_runs(self, status=None):
+        """
+        Runs this operator was started with (e.g. the runs of the operator it is chained from),
+        with inputs and outputs resolved to file paths
+        :param status: e.g. "COMPLETED" to skip failed runs
+        :return: [Run]
+        """
+        if not self.run_ids:
+            return []
+        return list(RunRepository.filter(run_ids=self.run_ids, status=status))
 
     def get_output_metadata(self):
         """
