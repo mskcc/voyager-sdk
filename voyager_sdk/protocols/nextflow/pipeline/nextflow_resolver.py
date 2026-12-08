@@ -25,6 +25,8 @@ class NextflowResolver(PipelineResolver):
         defs = nextflow_schema.get("$defs") or nextflow_schema.get("definitions") or {}
         for definition in defs.values():
             for key, prop in definition.get("properties", {}).items():
+                if prop.get("hidden"):
+                    continue
                 schema = prop.get("schema")
                 mimetype = prop.get("mimetype")
                 if schema and mimetype:
