@@ -33,6 +33,11 @@ def nextflow_schema(defs_key="$defs", mimetype="text/csv"):
                 }
             },
             "reference_genome_options": {"properties": {"genome": {"type": "string"}}},
+            "generic_options": {
+                "properties": {
+                    "publish_dir_mode": {"type": "string", "hidden": True},
+                }
+            },
             "no_properties": {"type": "object"},
         }
     }
