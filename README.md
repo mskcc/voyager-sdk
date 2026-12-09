@@ -1,5 +1,7 @@
 # Voyager SDK
 
+[![CI](https://github.com/mskcc/voyager-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/mskcc/voyager-sdk/actions/workflows/ci.yml)
+
 Voyager SDK is a developer toolkit for integrating pipelines into the Voyager platform using modular components called Operators. It enables researchers and engineers to define pipeline-specific logic in a reusable, testable format—supporting both CWL and Nextflow workflows—without modifying the core Voyager codebase.
 
 ## Getting Started
