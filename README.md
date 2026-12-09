@@ -16,13 +16,33 @@ Prerequisites:
 
 The unit tests use mocked HTTP requests and an isolated home directory; they do
 not require a running Voyager instance or credentials. CI currently runs on
-Python 3.11. To run its checks locally:
+Python 3.11.
+
+### Running tests
+
+From the repository root, install the SDK and development dependencies:
 
 ```sh
 python -m pip install -e . -r requirements-dev.txt
+```
+
+Run the test suite:
+
+```sh
+python -m pytest
+```
+
+To include coverage reporting and enforce the 80% minimum used by CI:
+
+```sh
+python -m pytest --cov --cov-report=term-missing --cov-report=xml
+```
+
+### Formatting and linting
+
+```sh
 python -m black --check .
 python -m flake8 .
-python -m pytest --cov --cov-report=term-missing --cov-report=xml
 ```
 
 Run `python -m black .` to apply formatting. Coverage includes the SDK and CLI,
