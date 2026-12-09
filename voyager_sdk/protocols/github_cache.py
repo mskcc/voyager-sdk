@@ -12,7 +12,9 @@ class GithubCache(object):
     @staticmethod
     def get(github, version):
         expected_path = GithubCache._generate_directory_name(github, version)
-        full_dir = os.path.join(expected_path, GithubCache._extract_dirname_from_github_link(github))
+        full_dir = os.path.join(
+            expected_path, GithubCache._extract_dirname_from_github_link(github)
+        )
         if os.path.exists(full_dir):
             GithubCache.logger.info("Pipeline found in cache : %s" % full_dir)
             return full_dir
@@ -26,8 +28,12 @@ class GithubCache(object):
         if not os.path.exists(expected_path):
             GithubCache.logger.info("Pipeline not found in cache %s" % expected_path)
             os.makedirs(expected_path)
-            git.Git(expected_path).clone(github, "--branch", version, "--recurse-submodules")
-            full_dir = os.path.join(expected_path, GithubCache._extract_dirname_from_github_link(github))
+            git.Git(expected_path).clone(
+                github, "--branch", version, "--recurse-submodules"
+            )
+            full_dir = os.path.join(
+                expected_path, GithubCache._extract_dirname_from_github_link(github)
+            )
             return full_dir
         # TODO: Raise proper exception
         raise Exception
@@ -41,7 +47,11 @@ class GithubCache(object):
 
     @staticmethod
     def _extract_dirname_from_github_link(github):
-        dirname = github.rsplit("/", 2)[1] if github.endswith("/") else github.rsplit("/", 1)[1]
+        dirname = (
+            github.rsplit("/", 2)[1]
+            if github.endswith("/")
+            else github.rsplit("/", 1)[1]
+        )
         if dirname.endswith(".git"):
             dirname = dirname[:-4]
         return dirname

@@ -9,7 +9,8 @@ from voyager_sdk.configuration import OperatorConfiguration
 from voyager_sdk.protocols.pipeline_cache import PipelineCache
 
 
-OPERATOR_TEMPLATE = Template('''\
+OPERATOR_TEMPLATE = Template(
+    '''\
 from voyager_sdk.operator.operator import Operator
 from voyager_sdk.file_repository import FileRepository
 from voyager_sdk.protocols.processors.file_processor import FileProcessor
@@ -40,9 +41,10 @@ class $operator_name:
         },
         file_group: file_group_id
         """
-        super().__init__(request_id, runs, pipeline, pairing, output_directory_prefix, file_group, job_group_id,
+        super().__init__(request_id, runs, pipeline, pairing, output_directory_prefix,
+                         file_group, job_group_id,
                          job_group_notifier_id)
-        
+
     def get_jobs(self):
         """
         :return:  A list of dicts where each dict contains
@@ -51,57 +53,79 @@ class $operator_name:
             :name: run name (Example: TumorSampleName Run 1)
         """
         pass
-''')
+'''
+)
 
 CONFIG_TEMPLATE = {
     "pipeline": {
         "pipeline_id": "",
         "pipeline_github_link": "",
         "pipeline_github_version": "",
-        "pipeline_entrypoint": ""
+        "pipeline_entrypoint": "",
     },
-    "operator": {
-        "class_name": "",
-        "package_name": ""
-    }
+    "operator": {"class_name": "", "package_name": ""},
 }
 
 
 class OperatorBootstrapper(object):
 
     @staticmethod
-    def initialize(operator_name, base_dir, pipeline_name, pipeline_link, pipeline_version, pipeline_endpoint, pipeline_format):
+    def initialize(
+        operator_name,
+        base_dir,
+        pipeline_name,
+        pipeline_link,
+        pipeline_version,
+        pipeline_endpoint,
+        pipeline_format,
+    ):
         operator_file_name = OperatorBootstrapper.camel_to_snake(operator_name)
         main_directory = operator_file_name.replace("_", "-")
         operator_package = operator_file_name
         operator_directory = os.path.join(base_dir, main_directory)
         Path(operator_directory).mkdir(parents=True, exist_ok=True)
         config_path = OperatorConfiguration.config_path(operator_directory)
-        OperatorBootstrapper.initialize_config(config_path,
-                                               operator_name,
-                                               operator_file_name,
-                                               pipeline_name,
-                                               pipeline_link,
-                                               pipeline_version,
-                                               pipeline_endpoint,
-                                               pipeline_format)
+        OperatorBootstrapper.initialize_config(
+            config_path,
+            operator_name,
+            operator_file_name,
+            pipeline_name,
+            pipeline_link,
+            pipeline_version,
+            pipeline_endpoint,
+            pipeline_format,
+        )
         package_directory = os.path.join(operator_directory, operator_package)
         Path(package_directory).mkdir(parents=True, exist_ok=True)
         operator_file = os.path.join(package_directory, f"{operator_file_name}.py")
-        with open(operator_file, 'w', encoding='utf-8') as f:
+        with open(operator_file, "w", encoding="utf-8") as f:
             operator_content = OPERATOR_TEMPLATE.substitute(operator_name=operator_name)
             f.write(operator_content)
-        OperatorBootstrapper.copy_package_file("templates/README.md", os.path.join(operator_directory, "README.md"))
-        OperatorBootstrapper.copy_package_file("templates/requirements.txt", os.path.join(operator_directory, "requirements.txt"))
-        OperatorBootstrapper.copy_package_file("templates/setup.py.template",
-                                               os.path.join(operator_directory, "setup.py"))
-        OperatorBootstrapper.copy_package_file("templates/__init__.py.template",
-                                               os.path.join(package_directory, "__init__.py"))
-        OperatorBootstrapper.update_setup_py(operator_name, main_directory, operator_directory)
+        OperatorBootstrapper.copy_package_file(
+            "templates/README.md", os.path.join(operator_directory, "README.md")
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/requirements.txt",
+            os.path.join(operator_directory, "requirements.txt"),
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/setup.py.template", os.path.join(operator_directory, "setup.py")
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/__init__.py.template",
+            os.path.join(package_directory, "__init__.py"),
+        )
+        OperatorBootstrapper.update_setup_py(
+            operator_name, main_directory, operator_directory
+        )
 
-        pipeline_schema = PipelineCache.get_pipeline(pipeline_format, pipeline_link, pipeline_version, pipeline_endpoint)
+        pipeline_schema = PipelineCache.get_pipeline(
+            pipeline_format, pipeline_link, pipeline_version, pipeline_endpoint
+        )
         input_schema_path = OperatorConfiguration.input_schema_path(operator_directory)
-        OperatorBootstrapper.initialize_input_schema(input_schema_path, pipeline_schema["inputs"])
+        OperatorBootstrapper.initialize_input_schema(
+            input_schema_path, pipeline_schema["inputs"]
+        )
 
     @staticmethod
     def copy_package_file(file_path, target_path):
@@ -117,17 +141,26 @@ class OperatorBootstrapper(object):
         if not path.exists():
             raise FileNotFoundError(f"setup.py not found at {path.absolute()}")
 
-        with open(path, 'r', encoding='utf-8') as f:
+        with open(path, "r", encoding="utf-8") as f:
             content = f.read()
 
         updated_content = content.replace("{OPERATOR_NAME}", operator_name)
         updated_content = updated_content.replace("{PACKAGE_NAME}", package_name)
 
-        with open(path, 'w', encoding='utf-8') as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write(updated_content)
 
     @staticmethod
-    def initialize_config(config_path, operator_name, operator_package, pipeline_name, pipeline_link, pipeline_version, pipeline_entrypoint, pipeline_format):
+    def initialize_config(
+        config_path,
+        operator_name,
+        operator_package,
+        pipeline_name,
+        pipeline_link,
+        pipeline_version,
+        pipeline_entrypoint,
+        pipeline_format,
+    ):
         Path(config_path).parent.mkdir(parents=True, exist_ok=True)
         config = {
             "pipeline": {
@@ -136,13 +169,13 @@ class OperatorBootstrapper(object):
                 "pipeline_link": pipeline_link,
                 "pipeline_version": pipeline_version,
                 "pipeline_entrypoint": pipeline_entrypoint,
-                "pipeline_format": pipeline_format
+                "pipeline_format": pipeline_format,
             },
             "operator": {
                 "operator_id": None,
                 "class_name": operator_name,
-                "package_name": operator_package
-            }
+                "package_name": operator_package,
+            },
         }
         with open(config_path, "w") as f:
             json.dump(config, f, indent=4)
@@ -160,6 +193,6 @@ class OperatorBootstrapper(object):
     @staticmethod
     def camel_to_snake(name):
         # Insert underscores before capital letters, then lowercase the whole string
-        name = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
-        name = re.sub('([a-z0-9])([A-Z])', r'\1_\2', name)
+        name = re.sub("(.)([A-Z][a-z]+)", r"\1_\2", name)
+        name = re.sub("([a-z0-9])([A-Z])", r"\1_\2", name)
         return name.lower()

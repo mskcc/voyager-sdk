@@ -29,7 +29,9 @@ class OperatorConfiguration(object):
         configuration_path = OperatorConfiguration.config_path()
         inputs_path = OperatorConfiguration.input_schema_path()
         if not os.path.exists(inputs_path) or not os.path.exists(configuration_path):
-            raise OperatorNotFoundException(f"Operator configuration now found directory {configuration_path}")
+            raise OperatorNotFoundException(
+                f"Operator configuration now found directory {configuration_path}"
+            )
         with open(configuration_path, "r") as f:
             config = json.load(f)
         with open(inputs_path, "r") as f:

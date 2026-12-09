@@ -10,6 +10,30 @@ Prerequisites:
     - https://github.com/mskcc/beagle/
     - https://github.com/mskcc/ridgeback/
 
+## Development and CI
+
+The unit tests use mocked HTTP requests and an isolated home directory; they do
+not require a running Voyager instance or credentials. CI currently runs on
+Python 3.11. To run its checks locally:
+
+```sh
+python -m pip install -e . -r requirements-dev.txt
+python -m black --check .
+python -m flake8 .
+python -m pytest --cov --cov-report=term-missing --cov-report=xml
+```
+
+Run `python -m black .` to apply formatting. Coverage includes the SDK and CLI,
+with an 80% minimum; CI publishes `coverage.xml` as an artifact. Tests cover
+authentication, CLI commands, API requests, operator execution and imports,
+pipeline caching and resolution, scaffolding, configuration, and file filtering.
+Unexpected HTTP requests fail the suite; Git operations and CWL packing are
+mocked, and filesystem tests use temporary directories.
+
+These unit tests do not replace integration tests against a deployed Voyager
+platform. File lookup and CWL type-conversion inconsistencies still need
+behavioral clarification and are not treated as expected behavior by the tests.
+
 ## Usage
 
 Usage: voyager-sdk [OPTIONS] COMMAND [ARGS]...

@@ -1,6 +1,6 @@
 import logging
 from config import Config
-from voyager_sdk.file_repository import FileRepository
+
 from voyager_sdk.protocols.pipeline_cache import PipelineCache
 
 
@@ -33,10 +33,12 @@ class Operator(object):
         # {"pairs": [{"tumor": "tumorSampleName", "normal": "normalSampleName"}]}
         self.output_directory_prefix = output_directory_prefix
         self._jobs = []
-        self._pipeline = PipelineCache.get_pipeline(pipeline['pipeline_format'],
-                                                    pipeline['pipeline_link'],
-                                                    pipeline['pipeline_version'],
-                                                    pipeline['pipeline_entrypoint'])
+        self._pipeline = PipelineCache.get_pipeline(
+            pipeline["pipeline_format"],
+            pipeline["pipeline_link"],
+            pipeline["pipeline_version"],
+            pipeline["pipeline_entrypoint"],
+        )
         self._pipeline = pipeline
         self._job_group_id = job_group_id
         self._job_group_notifier_id = job_group_notifier_id
@@ -68,7 +70,7 @@ class Operator(object):
 
     def links_to_files(self):
         """
-        Override this method to put the list of operator generated files into the ticket description
+        Override to put operator-generated files into the ticket description.
         :return: list[string]
         """
         return {}
