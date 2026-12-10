@@ -127,6 +127,39 @@ class TestNextflowResolver(unittest.TestCase):
             json.dump(template, f)
         self.assertEqual(self._resolve(nfcore_template=False), template)
 
+    def test_resolve_reads_schema(self):
+        schema = {
+            "definitions": {
+                "reference_genome_options": {
+                    "properties": {"fasta": {"format": "file-path"}}
+                },
+                "input_output_options": {
+                    "properties": {"outdir": {"format": "directory-path"}}
+                },
+            }
+        }
+        self._write_schema(schema)
+        result = self._resolve()
+        self.assertEqual(
+            result,
+            {
+                "inputs": [
+                    {"id": "fasta", "schema": {"type": "file-path"}},
+                    {"id": "outdir", "schema": {"type": "directory-path"}},
+                ]
+            },
+        )
+
+    def test_invalid_schema_raises_on_invalid_json(self):
+        self._write_schema("invalid json")
+        with self.assertRaises(json.JSONDecodeError):
+            self._resolve()
+
+    def test_invalid_schema_raises_on_missing_keys(self):
+        self._write_schema("{}")
+        with self.assertRaises(KeyError):
+            self._resolve()
+
 
 if __name__ == "__main__":
     unittest.main()

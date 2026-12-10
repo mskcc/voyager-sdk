@@ -126,51 +126,6 @@ def test_cwl_packer_failure_propagates(monkeypatch, tmp_path):
         resolver.resolve()
 
 
-def test_nextflow_resolve_reads_schema(monkeypatch, tmp_path):
-    from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import (
-        NextflowResolver,
-    )
-
-    schema = {
-        "definitions": {
-            "reference_genome_options": {
-                "properties": {"fasta": {"format": "file-path"}}
-            },
-            "input_output_options": {
-                "properties": {"outdir": {"format": "directory-path"}}
-            },
-        }
-    }
-    (tmp_path / "nextflow_schema.json").write_text(json.dumps(schema))
-    resolver = NextflowResolver("https://github.com/org/pipeline", "main.nf", "v1")
-    monkeypatch.setattr(resolver, "_git_clone", Mock(return_value=str(tmp_path)))
-
-    assert resolver.resolve() == {
-        "inputs": [
-            {"id": "fasta", "schema": {"type": "file-path"}},
-            {"id": "outdir", "schema": {"type": "directory-path"}},
-        ]
-    }
-
-
-@pytest.mark.parametrize(
-    "content,error", [("invalid json", json.JSONDecodeError), ("{}", KeyError)]
-)
-def test_nextflow_invalid_schema_is_not_silently_accepted(
-    monkeypatch, tmp_path, content, error
-):
-    from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import (
-        NextflowResolver,
-    )
-
-    (tmp_path / "nextflow_schema.json").write_text(content)
-    resolver = NextflowResolver("https://github.com/org/pipeline", "main.nf", "v1")
-    monkeypatch.setattr(resolver, "_git_clone", Mock(return_value=str(tmp_path)))
-
-    with pytest.raises(error):
-        resolver.resolve()
-
-
 def test_resolver_cleanup_removes_symlink_without_deleting_target(tmp_path):
     from voyager_sdk.protocols.pipeline_resolver import PipelineResolver
 
