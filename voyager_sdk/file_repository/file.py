@@ -1,7 +1,20 @@
 class File(object):
 
-    def __init__(self, id, path, file_name, file_type, file_group, size, user, checksum, redacted, metadata,
-                 created_date, modified_date):
+    def __init__(
+        self,
+        id,
+        path,
+        file_name,
+        file_type,
+        file_group,
+        size,
+        user,
+        checksum,
+        redacted,
+        metadata,
+        created_date,
+        modified_date,
+    ):
         self.file_id = id
         self.path = path
         self.file_name = file_name
@@ -32,12 +45,8 @@ class File(object):
             "checksum": self.checksum,
             "redacted": self.redacted,
             "created_date": self.created_date,
-            "modified_date": self.modified_date
+            "modified_date": self.modified_date,
         }
 
     def __str__(self):
         return f"{self.file_id}: {self.path} {self.file_group}"
-
-
-
-
