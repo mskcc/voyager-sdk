@@ -4,7 +4,7 @@ from api import VoyagerAPI
 from urllib.parse import urljoin
 from .file import File
 from auth import Authenticator
-from voyager_sdk.paggination import VoyagerAPIIterator
+from voyager_sdk.pagination import VoyagerAPIIterator
 from exceptions.base_exceptions import ConfigurationException
 from exceptions.auth_exceptions import JWTTokenExpiredException, AuthenticationException
 
@@ -15,16 +15,16 @@ class FileRepository(object):
 
     @classmethod
     def filter(
-            cls,
-            path=None,
-            path_regex=None,
-            file_type=None,
-            file_name=None,
-            file_name_regex=None,
-            file_group=None,
-            metadata=[],
-            metadata_regex=[],
-            values_metadata=None
+        cls,
+        path=None,
+        path_regex=None,
+        file_type=None,
+        file_name=None,
+        file_name_regex=None,
+        file_group=None,
+        metadata=[],
+        metadata_regex=[],
+        values_metadata=None,
     ):
         endpoint = urljoin(config.base_url, VoyagerAPI.FILES)
         params = dict()
@@ -53,10 +53,14 @@ class FileRepository(object):
         endpoint = urljoin(config.base_url, f"{VoyagerAPI.FILES}/{bid}/")
         try:
             auth = Authenticator.get_auth()
-        except JWTTokenExpiredException as e:
-            raise AuthenticationException(f"Failed to authenticate for {config.base_url}")
-        except AuthenticationException as e:
-            raise AuthenticationException(f"Failed to authenticate for {config.base_url}")
+        except JWTTokenExpiredException:
+            raise AuthenticationException(
+                f"Failed to authenticate for {config.base_url}"
+            )
+        except AuthenticationException:
+            raise AuthenticationException(
+                f"Failed to authenticate for {config.base_url}"
+            )
         if auth["type"] == "JWT":
             authorization = {"Authorization": f"Bearer {self.config.auth_token}"}
         elif auth["type"] == "SERVICE":

@@ -1,14 +1,61 @@
 # Voyager SDK
 
+[![CI](https://github.com/mskcc/voyager-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/mskcc/voyager-sdk/actions/workflows/ci.yml)
+
 Voyager SDK is a developer toolkit for integrating pipelines into the Voyager platform using modular components called Operators. It enables researchers and engineers to define pipeline-specific logic in a reusable, testable format—supporting both CWL and Nextflow workflows—without modifying the core Voyager codebase.
 
 ## Getting Started
 
 Prerequisites:
-- Python >= 3.x
+- Python >= 3.11
 - Voyager platform instance
     - https://github.com/mskcc/beagle/
     - https://github.com/mskcc/ridgeback/
+
+## Development and CI
+
+The unit tests use mocked HTTP requests and an isolated home directory; they do
+not require a running Voyager instance or credentials. Git needs to be installed
+locally because some tests exercise Git-backed code paths. CI currently runs on
+Python 3.11.
+
+### Running tests
+
+From the repository root, install the SDK and development dependencies:
+
+```sh
+python -m pip install -e . -r requirements-dev.txt
+```
+
+Run the test suite:
+
+```sh
+python -m pytest
+```
+
+To include coverage reporting and enforce the 80% minimum used by CI:
+
+```sh
+python -m pytest --cov --cov-report=term-missing --cov-report=xml
+```
+
+### Formatting and linting
+
+```sh
+python -m black --check .
+python -m flake8 .
+```
+
+Run `python -m black .` to apply formatting. Coverage includes the SDK and CLI,
+with an 80% minimum; CI publishes `coverage.xml` as an artifact. Tests cover
+authentication, CLI commands, API requests, operator execution and imports,
+pipeline caching and resolution, scaffolding, configuration, and file filtering.
+Unexpected HTTP requests fail the suite; Git operations and CWL packing are
+mocked, and filesystem tests use temporary directories.
+
+These unit tests do not replace integration tests against a deployed Voyager
+platform. File lookup and CWL type-conversion inconsistencies still need
+behavioral clarification and are not treated as expected behavior by the tests.
 
 ## Usage
 

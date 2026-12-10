@@ -9,8 +9,11 @@ from voyager_sdk.protocols import ProtocolType
 from voyager_sdk.bootstrap import OperatorBootstrapper
 from voyager_sdk.configuration import OperatorConfiguration
 from voyager_sdk.operator.operator_runner import OperatorRunner
-from voyager_sdk.operator.operator_factory import OperatorFactory
-from exceptions.auth_exceptions import InvalidCredentialsException, FailedToLoginException
+
+from exceptions.auth_exceptions import (
+    InvalidCredentialsException,
+    FailedToLoginException,
+)
 
 config = Config()
 
@@ -38,9 +41,9 @@ def login():
                 break
         try:
             Authenticator.login(username, password)
-        except InvalidCredentialsException as e:
+        except InvalidCredentialsException:
             print("Failed to authenticate. Invalid credentials")
-        except FailedToLoginException as e:
+        except FailedToLoginException:
             print("Service unavailable.")
 
 
@@ -62,14 +65,27 @@ def operator():
 @click.option("--name", help="Operator class name (example: PipelineXOperator)")
 @click.option("--pipeline_name", help="Pipeline name (example: Pipeline 1.0.0)")
 @click.option("--pipeline_github", help="Pipeline github repository")
-@click.option("--pipeline_github_version", help="Pipeline github version (tag or branch)")
+@click.option(
+    "--pipeline_github_version", help="Pipeline github version (tag or branch)"
+)
 @click.option("--pipeline_entrypoint", help="Pipeline script (cwl or nf)")
-@click.option('--format',
-              type=click.Choice(['CWL', 'NF'], case_sensitive=False), help="Pipeline script format (CWL or NF)")
-@click.option("--nfcore-template", "nfcore_template", is_flag=True, default=False,
-              help="Pipeline follows the nf-core template (inputs parsed from nextflow_schema.json)")
-def create_operator(name, pipeline_name, pipeline_github, pipeline_github_version, pipeline_entrypoint, format,
-                    nfcore_template):
+@click.option(
+    "--format",
+    type=click.Choice(["CWL", "NF"], case_sensitive=False),
+    help="Pipeline script format (CWL or NF)",
+)
+@click.option(
+    "--nfcore-template",
+    "nfcore_template", is_flag=True, default=False,
+    help="Pipeline follows the nf-core template (inputs parsed from nextflow_schema.json)")
+def create_operator(
+    name,
+    pipeline_name,
+    pipeline_github,
+    pipeline_github_version,
+    pipeline_entrypoint,
+    format,
+):
     print(f"Bootstrapping Operator {name} for Pipeline")
     current_dir = os.getcwd()
     format = format.upper() if format else format
@@ -83,14 +99,16 @@ def create_operator(name, pipeline_name, pipeline_github, pipeline_github_versio
     else:
         exit(1)
     try:
-        OperatorBootstrapper.initialize(name,
-                                        current_dir,
-                                        pipeline_name,
-                                        pipeline_github,
-                                        pipeline_github_version,
-                                        pipeline_entrypoint,
-                                        pipeline_format,
-                                        nfcore_template)
+        OperatorBootstrapper.initialize(
+            name,
+            current_dir,
+            pipeline_name,
+            pipeline_github,
+            pipeline_github_version,
+            pipeline_entrypoint,
+            pipeline_format,
+            nfcore_template
+        )
     except Exception as e:
         print(e)
 
@@ -98,7 +116,7 @@ def create_operator(name, pipeline_name, pipeline_github, pipeline_github_versio
 @operator.command("run")
 @click.option("--request-id", help="Run Operator based on metadata key igoRequestId")
 @click.option("--pairs", help="Run Operator based on T/N Pairs (path to file)")
-@click.option("--dry-run",  is_flag=True)
+@click.option("--dry-run", is_flag=True)
 def run_operator(request_id, pairs, dry_run):
     current_path = os.getcwd()
     operator_runner = OperatorRunner(current_path)
@@ -109,9 +127,13 @@ def run_operator(request_id, pairs, dry_run):
     else:
         operator_configuration = OperatorConfiguration.load()
         if not operator_configuration.pipeline["pipeline_id"]:
-            print("Need to run voyager-sdk pipeline register before submitting runs to voyager")
+            print(
+                "Need to run voyager-sdk pipeline register before submitting "
+                "runs to voyager"
+            )
             exit(1)
         operator_runner.submit_runs(jobs)
+
 
 @operator.command("run_production")
 @click.option("--operator-class", help="OperatorClass")
@@ -119,10 +141,11 @@ def run_operator(request_id, pairs, dry_run):
 @click.option("--pairs", help="Run Operator based on T/N Pairs (path to file)")
 def run_production(operator_class, request_id, pairs):
     current_path = os.getcwd()
-    operator_configuration = OperatorConfiguration.load()
+    OperatorConfiguration.load()
     operator_runner = OperatorRunner(current_path)
     jobs = operator_runner.run_production(operator_class, request_id, pairs)
     print(json.dumps(jobs, indent=4))
+
 
 @operator.command("register")
 def register_operator():
@@ -137,13 +160,19 @@ def pipeline():
 
 
 @pipeline.command("register")
-@click.option("--output-file-group-slug", help="Output file-group slug. If not specified using default")
-@click.option("--output-directory", help="Output directory. If not specified using default")
+@click.option(
+    "--output-file-group-slug",
+    help="Output file-group slug. If not specified using default",
+)
+@click.option(
+    "--output-directory", help="Output directory. If not specified using default"
+)
 def register_pipeline(output_file_group_slug, output_directory):
     current_path = os.getcwd()
-    # TODO: Check is pipeline registered and if it is confirm user want to register it again
-    pipeline = OperatorRunner(current_path).register_pipeline(output_file_group=output_file_group_slug,
-                                                              output_directory=output_directory)
+    # TODO: Confirm before registering an already registered pipeline.
+    pipeline = OperatorRunner(current_path).register_pipeline(
+        output_file_group=output_file_group_slug, output_directory=output_directory
+    )
     print(f"Pipeline successfully registered with id: {pipeline['pipeline_id']}")
 
 

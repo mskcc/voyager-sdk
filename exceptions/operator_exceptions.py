@@ -4,4 +4,3 @@ class MissingArgumentsException(Exception):
 
 class OperatorNotFoundException(Exception):
     code = 402
-

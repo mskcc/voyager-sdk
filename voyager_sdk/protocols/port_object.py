@@ -8,7 +8,17 @@ class PortType(IntEnum):
 
 class PortObject(object):
     def __init__(
-        self, run_id, name, port_type, schema, secondary_files, db_value, value, files, port_id=None, notify=False
+        self,
+        run_id,
+        name,
+        port_type,
+        schema,
+        secondary_files,
+        db_value,
+        value,
+        files,
+        port_id=None,
+        notify=False,
     ):
         self.run_id = run_id
         self.name = name
@@ -40,4 +50,8 @@ class PortObject(object):
         pass
 
     def __repr__(self):
-        return "(PORT) %s: Name: %s Type: %s" % (self.port_object.id, self.name, PortType(self.port_type).name)
+        return "(PORT) %s: Name: %s Type: %s" % (
+            self.port_object.id,
+            self.name,
+            PortType(self.port_type).name,
+        )

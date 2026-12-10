@@ -2,3 +2,7 @@
 build/
 __pycache__/
 voyager_sdk.egg-info/
+.venv/
+.coverage
+coverage.xml
+.pytest_cache/

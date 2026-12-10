@@ -59,7 +59,7 @@ class FileProcessor(object):
             beagle_id = uri.replace("bid://", "")
             try:
                 file_obj = FileRepository.get_by_id(id=beagle_id)
-            except HTTPError as e:
+            except HTTPError:
                 raise FileNotFoundException("File with uri %s doesn't exist" % uri)
             return file_obj
         elif uri.startswith("juno://"):
