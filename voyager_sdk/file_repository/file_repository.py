@@ -4,7 +4,7 @@ from api import VoyagerAPI
 from urllib.parse import urljoin
 from .file import File
 from auth import Authenticator
-from voyager_sdk.paggination import VoyagerAPIIterator
+from voyager_sdk.pagination import VoyagerAPIIterator
 from exceptions.base_exceptions import ConfigurationException
 from exceptions.auth_exceptions import JWTTokenExpiredException, AuthenticationException
 
