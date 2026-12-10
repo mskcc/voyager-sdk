@@ -10,7 +10,9 @@ os.environ["HOME"] = tempfile.mkdtemp()
 os.makedirs(os.path.join(os.environ["HOME"], ".voyagersdk"))
 
 from voyager_sdk.protocols.nextflow.pipeline import NextflowResolver  # noqa: E402
-from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import NFCORE_OUTPUTS  # noqa: E402
+from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import (
+    NFCORE_OUTPUTS,
+)  # noqa: E402
 
 SAMPLESHEET_SCHEMA = {
     "items": {
@@ -149,7 +151,10 @@ class TestNextflowResolver(unittest.TestCase):
                     {"id": "outdir", "schema": {"type": "directory-path"}},
                 ],
                 "outputs": [
-                    {"id": "outputs", "schema": {"type": {"items": "File", "type": "array"}}}
+                    {
+                        "id": "outputs",
+                        "schema": {"type": {"items": "File", "type": "array"}},
+                    }
                 ],
             },
         )
