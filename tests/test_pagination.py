@@ -7,7 +7,7 @@ import requests
 
 @pytest.fixture
 def pagination(monkeypatch):
-    import voyager_sdk.paggination as module
+    import voyager_sdk.pagination as module
 
     monkeypatch.setattr(
         module.VoyagerAPIIterator,
