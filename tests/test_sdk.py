@@ -126,7 +126,7 @@ def test_bootstrap_creates_project(tmp_path, monkeypatch):
     )
     assert (project / "setup.py").is_file()
     resolve.assert_called_once_with(
-        ProtocolType.CWL, "https://example/repo", "v1", "main.cwl"
+        ProtocolType.CWL, "https://example/repo", "v1", "main.cwl", False
     )
 
 

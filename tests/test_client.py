@@ -92,6 +92,7 @@ def test_register_pipeline_sends_form_data(client, monkeypatch):
             "entrypoint": "main.cwl",
             "output_directory": "/out",
             "output_file_group": "group",
+            "nfcore_template": False,
         },
         headers={"Authorization": "Bearer jwt"},
     )

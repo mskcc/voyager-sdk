@@ -23,7 +23,7 @@ def test_pipeline_cache_selects_resolver(monkeypatch, pipeline_type):
     )
 
     assert result == schema
-    resolver.assert_called_once_with("https://example/repo", "main", "v1")
+    resolver.assert_called_once_with("https://example/repo", "main", "v1", False)
     resolver.return_value.resolve.assert_called_once_with()
 
 
