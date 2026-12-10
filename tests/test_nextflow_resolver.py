@@ -9,7 +9,7 @@ from unittest import mock
 os.environ["HOME"] = tempfile.mkdtemp()
 os.makedirs(os.path.join(os.environ["HOME"], ".voyagersdk"))
 
-from voyager_sdk.protocols.nextflow.pipeline import NextflowResolver
+from voyager_sdk.protocols.nextflow.pipeline import NextflowResolver # noqa: E402
 
 SAMPLESHEET_SCHEMA = {
     "items": {
