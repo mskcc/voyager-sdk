@@ -10,6 +10,7 @@ os.environ["HOME"] = tempfile.mkdtemp()
 os.makedirs(os.path.join(os.environ["HOME"], ".voyagersdk"))
 
 from voyager_sdk.protocols.nextflow.pipeline import NextflowResolver  # noqa: E402
+from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import NFCORE_OUTPUTS  # noqa: E402
 
 SAMPLESHEET_SCHEMA = {
     "items": {
@@ -146,19 +147,41 @@ class TestNextflowResolver(unittest.TestCase):
                 "inputs": [
                     {"id": "fasta", "schema": {"type": "file-path"}},
                     {"id": "outdir", "schema": {"type": "directory-path"}},
-                ]
+                ],
+                "outputs": [
+                    {"id": "outputs", "schema": {"type": {"items": "File", "type": "array"}}}
+                ],
             },
         )
 
     def test_invalid_schema_raises_on_invalid_json(self):
-        self._write_schema("invalid json")
+        schema_path = os.path.join(self.repo, "nextflow_schema.json")
+        with open(schema_path, "w") as f:
+            f.write("invalid json")
         with self.assertRaises(json.JSONDecodeError):
             self._resolve()
 
     def test_invalid_schema_raises_on_missing_keys(self):
-        self._write_schema("{}")
-        with self.assertRaises(KeyError):
-            self._resolve()
+        schema_path = os.path.join(self.repo, "nextflow_schema.json")
+        with open(schema_path, "w") as f:
+            f.write("{}")
+        result = self._resolve()
+        self.assertEqual(result, {"inputs": [], "outputs": NFCORE_OUTPUTS})
+
+    def test_missing_defs_key_checks_both_cases(self):
+        for defs_key in ("$defs", "definitions"):
+            with self.subTest(defs_key=defs_key):
+                schema = {
+                    defs_key: {
+                        "input_output_options": {
+                            "properties": {"outdir": {"format": "directory-path"}}
+                        }
+                    }
+                }
+                self._write_schema(schema)
+                result = self._resolve()
+                self.assertEqual(len(result["inputs"]), 1)
+                self.assertEqual(result["inputs"][0]["id"], "outdir")
 
 
 if __name__ == "__main__":

@@ -69,7 +69,13 @@ def test_nextflow_schema_builds_samplesheet_template(tmp_path):
                 "properties": {"genome": {"format": "string"}}
             },
             "input_output_options": {
-                "properties": {"samples": {"format": "sample-sheet"}}
+                "properties": {
+                    "samples": {
+                        "format": "file-path",
+                        "schema": "assets/schema_samples.json",
+                        "mimetype": "text/tsv",
+                    }
+                }
             },
         }
     }
@@ -80,6 +86,7 @@ def test_nextflow_schema_builds_samplesheet_template(tmp_path):
             "id": "samples",
             "schema": {"items": {"fields": [{"id": "sample", "type": "string"}]}},
             "template": "sample\n{{#samples}}\n{{sample}}\n{{/samples}}",
+            "extension": ".tsv",
         },
     ]
 
