@@ -88,7 +88,7 @@ def create_operator(
     pipeline_github_version,
     pipeline_entrypoint,
     format,
-    nfcore_template
+    nfcore_template,
 ):
     print(f"Bootstrapping Operator {name} for Pipeline")
     current_dir = os.getcwd()
