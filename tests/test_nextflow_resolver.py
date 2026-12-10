@@ -10,9 +10,9 @@ os.environ["HOME"] = tempfile.mkdtemp()
 os.makedirs(os.path.join(os.environ["HOME"], ".voyagersdk"))
 
 from voyager_sdk.protocols.nextflow.pipeline import NextflowResolver  # noqa: E402
-from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import (
+from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import (  # noqa: E402
     NFCORE_OUTPUTS,
-)  # noqa: E402
+)
 
 SAMPLESHEET_SCHEMA = {
     "items": {
