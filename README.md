@@ -7,7 +7,7 @@ Voyager SDK is a developer toolkit for integrating pipelines into the Voyager pl
 ## Getting Started
 
 Prerequisites:
-- Python >= 3.x
+- Python >= 3.11
 - Voyager platform instance
     - https://github.com/mskcc/beagle/
     - https://github.com/mskcc/ridgeback/
@@ -15,7 +15,8 @@ Prerequisites:
 ## Development and CI
 
 The unit tests use mocked HTTP requests and an isolated home directory; they do
-not require a running Voyager instance or credentials. CI currently runs on
+not require a running Voyager instance or credentials. Git needs to be installed
+locally because some tests exercise Git-backed code paths. CI currently runs on
 Python 3.11.
 
 ### Running tests
