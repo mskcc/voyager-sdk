@@ -9,8 +9,8 @@ from unittest import mock
 os.environ["HOME"] = tempfile.mkdtemp()
 os.makedirs(os.path.join(os.environ["HOME"], ".voyagersdk"))
 
-from voyager_sdk.protocols.nextflow.pipeline import NextflowResolver  # noqa: E402
-from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import (  # noqa: E402
+from voyager_sdk.protocols.nextflow.pipeline import NextflowResolver
+from voyager_sdk.protocols.nextflow.pipeline.nextflow_resolver import (
     NFCORE_OUTPUTS,
 )
 
