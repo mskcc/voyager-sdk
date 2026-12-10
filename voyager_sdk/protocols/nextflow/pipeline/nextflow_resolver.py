@@ -2,7 +2,9 @@ import os
 import json
 from voyager_sdk.protocols.pipeline_resolver import PipelineResolver
 
-NFCORE_OUTPUTS = [{"id": "outputs", "schema": {"type": {"items": "File", "type": "array"}}}]
+NFCORE_OUTPUTS = [
+    {"id": "outputs", "schema": {"type": {"items": "File", "type": "array"}}}
+]
 
 
 class NextflowResolver(PipelineResolver):
@@ -30,7 +32,9 @@ class NextflowResolver(PipelineResolver):
                 schema = prop.get("schema")
                 mimetype = prop.get("mimetype")
                 if schema and mimetype:
-                    samplesheet_input = self._samplesheet_input(key, schema, mimetype, location)
+                    samplesheet_input = self._samplesheet_input(
+                        key, schema, mimetype, location
+                    )
                     if samplesheet_input:
                         inputs.append(samplesheet_input)
                 else:
@@ -40,12 +44,16 @@ class NextflowResolver(PipelineResolver):
     def _samplesheet_input(self, key, schema, mimetype, location):
         schema_path = os.path.join(location, schema)
         if not os.path.exists(schema_path):
-            self.logger.warning(f"Samplesheet schema '{schema_path}' not found, skipping input '{key}'.")
+            self.logger.warning(
+                f"Samplesheet schema '{schema_path}' not found, skipping input '{key}'."
+            )
             return None
         delimiter, extension = self._delimiter_for_mimetype(mimetype)
         with open(schema_path, "r") as f:
             samplesheet_props = json.load(f)["items"]["properties"]
-        fields = [{"id": k, "type": v.get("format")} for k, v in samplesheet_props.items()]
+        fields = [
+            {"id": k, "type": v.get("format")} for k, v in samplesheet_props.items()
+        ]
         header = delimiter.join([f["id"] for f in fields]) + "\n"
         body_start = f"{{{{#{key}}}}}\n"
         body_end = f"\n{{{{/{key}}}}}"
@@ -61,5 +69,7 @@ class NextflowResolver(PipelineResolver):
         if mimetype == "text/csv":
             return ",", ".csv"
         if mimetype != "text/tsv":
-            self.logger.warning(f"Unsupported mimetype '{mimetype}', defaulting to tab delimiter.")
+            self.logger.warning(
+                f"Unsupported mimetype '{mimetype}', defaulting to tab delimiter."
+            )
         return "\t", ".tsv"

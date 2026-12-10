@@ -76,8 +76,11 @@ def operator():
 )
 @click.option(
     "--nfcore-template",
-    "nfcore_template", is_flag=True, default=False,
-    help="Pipeline follows the nf-core template (inputs parsed from nextflow_schema.json)")
+    "nfcore_template",
+    is_flag=True,
+    default=False,
+    help="Pipeline follows the nf-core template (inputs parsed from nextflow_schema.json)",
+)
 def create_operator(
     name,
     pipeline_name,
@@ -107,7 +110,7 @@ def create_operator(
             pipeline_github_version,
             pipeline_entrypoint,
             pipeline_format,
-            nfcore_template
+            nfcore_template,
         )
     except Exception as e:
         print(e)

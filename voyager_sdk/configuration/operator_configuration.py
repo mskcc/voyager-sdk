@@ -4,7 +4,6 @@ from exceptions.operator_exceptions import OperatorNotFoundException
 
 
 class OperatorConfiguration(object):
-
     def __init__(self, config, inputs, outputs=None):
         self.config = config
         self.pipeline = config.get("pipeline")

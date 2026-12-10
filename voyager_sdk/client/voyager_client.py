@@ -11,7 +11,6 @@ config = Config()
 
 
 class VoyagerClient(object):
-
     @staticmethod
     def register_pipeline(
         pipeline_type,
@@ -21,7 +20,7 @@ class VoyagerClient(object):
         entrypoint,
         output_directory,
         output_file_group,
-        nfcore_template=False
+        nfcore_template=False,
     ):
         endpoint = urljoin(config.base_url, f"{VoyagerAPI.PIPELINES}/")
         try:
@@ -46,7 +45,7 @@ class VoyagerClient(object):
             "entrypoint": entrypoint,
             "output_directory": output_directory,
             "output_file_group": output_file_group,
-            "nfcore_template": nfcore_template
+            "nfcore_template": nfcore_template,
         }
         response = requests.post(endpoint, data=body, headers=authorization)
         response.raise_for_status()
