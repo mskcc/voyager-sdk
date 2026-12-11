@@ -26,7 +26,7 @@ class OperatorContainerRunner(object):
     logger = logging.getLogger(__name__)
 
     def __init__(self, image, config=None, config_path=None, environment=None,
-                 network_mode=None, timeout=600, docker_client=None):
+                 network_mode=None, timeout=600, docker_client=None, volumes=None):
         """
         image: image tag or id of the packaged operator
         config: SDK config as dict (takes precedence over config_path)
@@ -34,6 +34,8 @@ class OperatorContainerRunner(object):
         environment: extra environment variables for the container (dict)
         network_mode: docker network mode (e.g. "host"); default docker bridge
         timeout: seconds to wait for the container to finish
+        volumes: extra bind mounts, docker-py format {host_path: {"bind": container_path, "mode": "ro"|"rw"}}.
+                 Host paths are resolved by the docker daemon, i.e. on the docker host.
         """
         self.image = image
         self.config = config
@@ -41,6 +43,11 @@ class OperatorContainerRunner(object):
         self.environment = environment or {}
         self.network_mode = network_mode
         self.timeout = timeout
+        self.volumes = dict(volumes or {})
+        reserved = {CONTAINER_CONFIG_PATH, CONTAINER_PAIRS_PATH}
+        clashing = [v.get("bind") for v in self.volumes.values() if v.get("bind") in reserved]
+        if clashing:
+            raise MissingArgumentsException(f"Mount target(s) reserved for the SDK: {', '.join(clashing)}")
         self.client = docker_client or docker.from_env()
 
     def get_jobs(self, request_id=None, pairs=None, runs=None, job_group_id=None, job_group_notifier_id=None):
@@ -52,7 +59,7 @@ class OperatorContainerRunner(object):
         if not (request_id or pairs or runs):
             raise MissingArgumentsException("request_id, pairs or runs needs to be defined")
         with tempfile.TemporaryDirectory(prefix="voyager-operator-") as tmp:
-            volumes = {}
+            volumes = dict(self.volumes)
             config_file = os.path.join(tmp, "config.json")
             self._write_json(config_file, self._container_config())
             volumes[config_file] = {"bind": CONTAINER_CONFIG_PATH, "mode": "ro"}

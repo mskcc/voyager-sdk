@@ -11,6 +11,7 @@ from voyager_sdk.protocols.pipeline_cache import PipelineCache
 
 OPERATOR_TEMPLATE = Template('''\
 from voyager_sdk.operator.operator import Operator
+from voyager_sdk.operator.job import Job
 from voyager_sdk.file_repository import FileRepository
 from voyager_sdk.protocols.processors.file_processor import FileProcessor
 
@@ -54,12 +55,11 @@ class $operator_name(Operator):
 
     def get_jobs(self):
         """
-        :return:  A list of dicts where each dict contains
-            :app: dict in pipeline format
-            :inputs: dict of inputs for the pipeline run
-            :name: run name (Example: TumorSampleName Run 1)
+        :return: A list of Job. Only inputs is required; name, tags, output_metadata,
+            output_directory and app are optional (a missing name is auto-generated):
+                Job(inputs, name=None, tags={}, output_metadata={}, output_directory=None, app=None)
         """
-        pass
+        return []
 ''')
 
 CONFIG_TEMPLATE = {

@@ -20,7 +20,6 @@ def local_only(f):
     """Disallow this command when config.mode is SERVICE."""
     @functools.wraps(f)
     def wrapper(*args, **kwargs):
-        print(config.mode)
         if config.mode == "SERVICE":
             print(config.mode)
             raise click.UsageError(f"'{click.get_current_context().command_path}' is not available in SERVICE mode")

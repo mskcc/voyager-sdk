@@ -9,6 +9,7 @@ from git import Repo
 from config import Config
 from voyager_sdk.configuration import OperatorConfiguration
 from voyager_sdk.client.voyager_client import VoyagerClient
+from voyager_sdk.operator.job import Job
 from voyager_sdk.operator.operator_factory import OperatorFactory
 from exceptions.operator_exceptions import MissingArgumentsException, OperatorBuildException
 
@@ -62,7 +63,12 @@ class OperatorRunner(object):
             operator_instance = OperatorClass(run_ids=list(runs), pipeline=pipeline, **extra)
         else:
             raise MissingArgumentsException("--request-id, --pairs or --run needs to be defined")
-        return operator_instance.get_jobs()
+        return [self._job_dict(job) for job in operator_instance.get_jobs()]
+
+    @staticmethod
+    def _job_dict(job):
+        """Jobs may be Job objects or plain dicts (older operators); always return the dict form."""
+        return job.to_dict() if isinstance(job, Job) else job
 
     def register(self):
         repo = Repo(self.path)
@@ -132,8 +138,14 @@ class OperatorRunner(object):
     def submit_runs(self, inputs):
         pipeline = self.operator_config.pipeline.pipeline_id
         output_directory = os.path.join(config.output_directory, config.email.split("@")[0], f"{str(uuid.uuid4())}")
-        for input_json in inputs:
-            response = VoyagerClient.run_pipeline(input_json["name"], pipeline, input_json["inputs"], input_json.get("tags", {}), output_directory)
+        pipeline_name = self.operator_config.pipeline.pipeline_name
+        for index, job in enumerate(inputs, start=1):
+            name = job.get("name") or f"{pipeline_name} Run {index}"
+            response = VoyagerClient.run_pipeline(name,
+                                                  job.get("app") or pipeline,
+                                                  job["inputs"],
+                                                  job.get("tags") or {},
+                                                  job.get("output_directory") or output_directory)
             print(response)
 
     def build(self, tag=None, persist=None):
