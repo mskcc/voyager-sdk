@@ -18,3 +18,7 @@ class OperatorContainerException(Exception):
         super().__init__(message)
         self.exit_code = exit_code
         self.stderr = stderr
+
+
+class OperatorBuildException(Exception):
+    code = 405

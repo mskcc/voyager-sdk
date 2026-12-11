@@ -136,10 +136,19 @@ def run_production(request_id, pairs, runs, job_group, job_group_notifier):
 
 @operator.command("register")
 @local_only
-def register_operator():
+@click.option("--wait/--no-wait", default=True, show_default=True, help="Wait until Voyager has built the image")
+@click.option("--timeout", default=3600, show_default=True, help="Seconds to wait for the image build")
+def register_operator(wait, timeout):
+    """Register the operator (linked to its pipeline) at the current git tag; Voyager then builds its image."""
     current_path = os.getcwd()
-    operator = OperatorRunner(current_path).register()
-    print(f"Operator successfully registered with id: {operator.operator_id}")
+    runner = OperatorRunner(current_path)
+    operator = runner.register()
+    print(f"Operator {operator['id']} registered at {operator['version']} with pipelines {operator['pipelines']}, "
+          f"image build {operator['status']}")
+    if not wait:
+        return
+    operator = runner.wait_for_build(operator["id"], timeout=timeout)
+    print(f"Operator {operator['id']} is READY, image {operator['docker_image_tag']}")
 
 
 @operator.command("package")

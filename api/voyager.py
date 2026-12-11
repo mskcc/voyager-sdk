@@ -5,7 +5,7 @@ class VoyagerAPI(object):
 
     FILES = "v0/fs/files/"
     PIPELINES = "v0/run/pipelines/"
-    OPERATOR = "v0/run/sdk-operator/"
+    OPERATOR = "v0/operator-manager/operators/"
     RUN = "v0/run/api/"
     SDK_RUNS = "v0/run/sdk/runs/"
 

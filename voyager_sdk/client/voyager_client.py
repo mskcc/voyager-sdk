@@ -71,30 +71,50 @@ class VoyagerClient(object):
         return response.json()
 
     @staticmethod
-    def register_operator(operator_name, version, class_name, package_name, github_link, pipeline_id):
-        endpoint = urljoin(config.base_url, f"{VoyagerAPI.OPERATOR}/")
+    def _authorization():
         try:
             auth = Authenticator.get_auth()
-        except JWTTokenExpiredException as e:
-            raise AuthenticationException(f"Failed to authenticate for {config.base_url}")
-        except AuthenticationException as e:
+        except (JWTTokenExpiredException, AuthenticationException):
             raise AuthenticationException(f"Failed to authenticate for {config.base_url}")
         if auth["type"] == "JWT":
-            authorization = {"Authorization": f"Bearer {config.auth_token}"}
-        else:
-            raise AuthenticationException(f"Need to login to run command")
+            return {"Authorization": f"Bearer {config.auth_token}"}
+        if auth["type"] == "SERVICE":
+            return {"Authorization": f"Token {config.service_token}"}
+        raise AuthenticationException(f"Need to login to run command")
+
+    @staticmethod
+    def register_operator(name, version, class_name, github_url, pipeline_id, operator_id=None):
+        """
+        Create the V2 operator linked to pipeline_id; Beagle then builds its image from github_url@version.
+        With operator_id the existing operator is updated instead (a new version triggers a rebuild). If that
+        operator no longer exists a new one is created.
+        """
         body = {
-            "name": operator_name,
-            "version": version,
+            "name": name,
+            "type": "V2",
             "class_name": class_name,
-            "package_name": package_name,
-            "github": github_link,
-            "pipeline_id": pipeline_id
+            "github_url": github_url,
+            "version": version,
+            "pipelines": [pipeline_id],
         }
+        authorization = VoyagerClient._authorization()
+        if operator_id:
+            endpoint = urljoin(config.base_url, f"{VoyagerAPI.OPERATOR}{operator_id}/")
+            response = requests.patch(endpoint, json=body, headers=authorization)
+            if response.status_code != 404:
+                response.raise_for_status()
+                return response.json()
+        endpoint = urljoin(config.base_url, VoyagerAPI.OPERATOR)
         response = requests.post(endpoint, json=body, headers=authorization)
         response.raise_for_status()
         return response.json()
 
+    @staticmethod
+    def get_operator(operator_id):
+        endpoint = urljoin(config.base_url, f"{VoyagerAPI.OPERATOR}{operator_id}/")
+        response = requests.get(endpoint, headers=VoyagerClient._authorization())
+        response.raise_for_status()
+        return response.json()
 
     @staticmethod
     def get_file_group_id(slug):

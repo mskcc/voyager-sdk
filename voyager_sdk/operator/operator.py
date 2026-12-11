@@ -2,7 +2,6 @@ import logging
 from config import Config
 from voyager_sdk.file_repository import FileRepository
 from voyager_sdk.run_repository import RunRepository
-from voyager_sdk.protocols.pipeline_cache import PipelineCache
 
 
 config = Config()
@@ -34,10 +33,8 @@ class Operator(object):
         # {"pairs": [{"tumor": "tumorSampleName", "normal": "normalSampleName"}]}
         self.output_directory_prefix = output_directory_prefix
         self._jobs = []
-        self._pipeline = PipelineCache.get_pipeline(pipeline['pipeline_format'],
-                                                    pipeline['pipeline_link'],
-                                                    pipeline['pipeline_version'],
-                                                    pipeline['pipeline_entrypoint'])
+        # Pipeline config only (format/link/version/entrypoint). The pipeline schema is resolved once
+        # by `operator create` and stored in .voyager/inputs.json; no clone at runtime.
         self._pipeline = pipeline
         self._job_group_id = job_group_id
         self._job_group_notifier_id = job_group_notifier_id

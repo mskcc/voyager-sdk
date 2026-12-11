@@ -44,6 +44,8 @@ class OperatorConfig(_ConfigSection):
     package_name: str = None
     args: list = field(default_factory=list)
     environment: dict = field(default_factory=dict)
+    image_id: str = None
+    image_tag: str = None
     extra: dict = field(default_factory=dict, repr=False)
 
 
@@ -56,14 +58,15 @@ class OperatorConfiguration(object):
         self.operator = OperatorConfig.from_dict(config.get("operator"))
 
     @staticmethod
-    def config_path(directory=os.getcwd()):
-        config_dir = os.path.join(directory, ".voyager")
+    def config_path(directory=None):
+        # Resolve the cwd at call time, not at import time
+        config_dir = os.path.join(directory or os.getcwd(), ".voyager")
         config_file = os.path.join(config_dir, "config.json")
         return config_file
 
     @staticmethod
-    def input_schema_path(directory=os.getcwd()):
-        input_schema_dir = os.path.join(directory, ".voyager")
+    def input_schema_path(directory=None):
+        input_schema_dir = os.path.join(directory or os.getcwd(), ".voyager")
         input_schema_file = os.path.join(input_schema_dir, "inputs.json")
         return input_schema_file
 
