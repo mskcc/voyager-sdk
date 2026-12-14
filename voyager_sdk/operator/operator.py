@@ -38,6 +38,7 @@ class Operator(object):
             pipeline["pipeline_link"],
             pipeline["pipeline_version"],
             pipeline["pipeline_entrypoint"],
+            pipeline.get("nfcore_template", False),
         )
         self._pipeline = pipeline
         self._job_group_id = job_group_id

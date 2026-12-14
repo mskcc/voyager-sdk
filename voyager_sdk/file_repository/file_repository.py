@@ -12,7 +12,6 @@ config = Config()
 
 
 class FileRepository(object):
-
     @classmethod
     def filter(
         cls,

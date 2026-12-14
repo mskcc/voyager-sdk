@@ -95,6 +95,7 @@ def test_register_pipeline_saves_id_and_resolves_defaults(
         "main.cwl",
         "/custom" if explicit_output else "/out",
         5 if explicit_output else 3,
+        False,
     )
     assert result["pipeline_id"] == 19
     instance.operator_config.dump.assert_called_once_with()

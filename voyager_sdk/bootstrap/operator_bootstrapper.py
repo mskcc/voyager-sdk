@@ -62,13 +62,13 @@ CONFIG_TEMPLATE = {
         "pipeline_github_link": "",
         "pipeline_github_version": "",
         "pipeline_entrypoint": "",
+        "nfcore_template": False,
     },
     "operator": {"class_name": "", "package_name": ""},
 }
 
 
 class OperatorBootstrapper(object):
-
     @staticmethod
     def initialize(
         operator_name,
@@ -78,6 +78,7 @@ class OperatorBootstrapper(object):
         pipeline_version,
         pipeline_endpoint,
         pipeline_format,
+        nfcore_template=False,
     ):
         operator_file_name = OperatorBootstrapper.camel_to_snake(operator_name)
         main_directory = operator_file_name.replace("_", "-")
@@ -94,6 +95,7 @@ class OperatorBootstrapper(object):
             pipeline_version,
             pipeline_endpoint,
             pipeline_format,
+            nfcore_template,
         )
         package_directory = os.path.join(operator_directory, operator_package)
         Path(package_directory).mkdir(parents=True, exist_ok=True)
@@ -118,13 +120,22 @@ class OperatorBootstrapper(object):
         OperatorBootstrapper.update_setup_py(
             operator_name, main_directory, operator_directory
         )
-
         pipeline_schema = PipelineCache.get_pipeline(
-            pipeline_format, pipeline_link, pipeline_version, pipeline_endpoint
+            pipeline_format,
+            pipeline_link,
+            pipeline_version,
+            pipeline_endpoint,
+            nfcore_template,
         )
         input_schema_path = OperatorConfiguration.input_schema_path(operator_directory)
         OperatorBootstrapper.initialize_input_schema(
             input_schema_path, pipeline_schema["inputs"]
+        )
+        output_schema_path = OperatorConfiguration.output_schema_path(
+            operator_directory
+        )
+        OperatorBootstrapper.initialize_output_schema(
+            output_schema_path, pipeline_schema.get("outputs", [])
         )
 
     @staticmethod
@@ -160,6 +171,7 @@ class OperatorBootstrapper(object):
         pipeline_version,
         pipeline_entrypoint,
         pipeline_format,
+        nfcore_template=False,
     ):
         Path(config_path).parent.mkdir(parents=True, exist_ok=True)
         config = {
@@ -170,6 +182,7 @@ class OperatorBootstrapper(object):
                 "pipeline_version": pipeline_version,
                 "pipeline_entrypoint": pipeline_entrypoint,
                 "pipeline_format": pipeline_format,
+                "nfcore_template": nfcore_template,
             },
             "operator": {
                 "operator_id": None,
@@ -189,6 +202,11 @@ class OperatorBootstrapper(object):
     def cache_pipeline(pipeline_path, pipeline):
         with open(pipeline_path, "w") as f:
             json.dump(pipeline, f, indent=4)
+
+    @staticmethod
+    def initialize_output_schema(output_schema_path, output_schema):
+        with open(output_schema_path, "w") as f:
+            json.dump(output_schema, f, indent=4)
 
     @staticmethod
     def camel_to_snake(name):

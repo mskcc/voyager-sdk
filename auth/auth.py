@@ -14,7 +14,6 @@ api = VoyagerAPI()
 
 
 class Authenticator(object):
-
     @staticmethod
     def login(username, password):
         response = requests.post(

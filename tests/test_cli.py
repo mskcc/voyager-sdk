@@ -131,6 +131,7 @@ def test_create_operator_passes_options_to_bootstrap(
         "v1",
         "main",
         expected_format,
+        False,
     )
 
 

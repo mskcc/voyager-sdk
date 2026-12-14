@@ -3,7 +3,6 @@ import importlib.util
 
 
 class OperatorFactory(object):
-
     @staticmethod
     def import_installed_operator(class_name):
         mod_name, func_name = class_name.rsplit(".", 1)
