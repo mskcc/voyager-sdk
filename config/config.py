@@ -19,7 +19,9 @@ class Config:
 
     def _initialize_config(self):
         # Resolve the home directory and set the config file path
-        self._config_file = os.path.join(os.path.expanduser("~"), ".voyagersdk", "config.json")
+        self._config_file = os.path.join(
+            os.path.expanduser("~"), ".voyagersdk", "config.json"
+        )
         self._load_config()
 
     def _load_config(self):
@@ -30,16 +32,20 @@ class Config:
         except FileNotFoundError:
             # If the file doesn't exist, initialize with default values
             self._config = {
-                "mode": "LOCAL", # "LOCAL uses JWT Token, SERVICE uses Service Token"
+                "mode": "LOCAL",  # "LOCAL uses JWT Token, SERVICE uses Service Token"
                 "service_token": None,
                 "email": None,
                 "auth_token": None,
                 "refresh_token": None,
-                "pipeline_cache": os.path.join(os.path.expanduser("~"), ".voyagersdk", "pipelines"),
+                "pipeline_cache": os.path.join(
+                    os.path.expanduser("~"), ".voyagersdk", "pipelines"
+                ),
                 "default_file_group": os.environ.get("VOYAGER_FILE_GROUP", "lims"),
                 "output_file_group": os.environ.get("VOYAGER_OUTPUT_FILE_GROUP"),
-                "output_directory": os.environ.get("VOYAGER_OUTPUT_DIRECTORY", "/juno/work/ci/staging_voyager/"),
-                "base_url": os.environ.get("VOYAGER_URL", "http://silo:4001")
+                "output_directory": os.environ.get(
+                    "VOYAGER_OUTPUT_DIRECTORY", "/juno/work/ci/staging_voyager/"
+                ),
+                "base_url": os.environ.get("VOYAGER_URL", "http://silo:4001"),
             }
             self._dump_config()
             if not os.path.exists(self._config["pipeline_cache"]):

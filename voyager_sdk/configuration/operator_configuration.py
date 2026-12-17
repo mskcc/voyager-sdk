@@ -50,8 +50,7 @@ class OperatorConfig(_ConfigSection):
 
 
 class OperatorConfiguration(object):
-
-    def __init__(self, config, inputs):
+    def __init__(self, config, inputs, outputs=None):
         self.config = config
         self.pipeline = PipelineConfig.from_dict(config.get("pipeline"))
         self.input_schema = inputs
@@ -70,6 +69,10 @@ class OperatorConfiguration(object):
         input_schema_file = os.path.join(input_schema_dir, "inputs.json")
         return input_schema_file
 
+    @staticmethod
+    def output_schema_path(directory=os.getcwd()):
+        return os.path.join(directory, ".voyager", "outputs.json")
+
     @classmethod
     def load(cls, config_path=None):
         configuration_path = config_path or OperatorConfiguration.config_path()
@@ -81,7 +84,12 @@ class OperatorConfiguration(object):
             config = json.load(f)
         with open(inputs_path, "r") as f:
             inputs = json.load(f)
-        return cls(config, inputs)
+        outputs = []
+        outputs_path = OperatorConfiguration.output_schema_path()
+        if os.path.exists(outputs_path):
+            with open(outputs_path, "r") as f:
+                outputs = json.load(f)
+        return cls(config, inputs, outputs)
 
     def dump(self, configuration_path=None):
         self.config["pipeline"] = self.pipeline.to_dict()

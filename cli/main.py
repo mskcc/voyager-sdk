@@ -11,7 +11,11 @@ from voyager_sdk.bootstrap import OperatorBootstrapper
 from voyager_sdk.logging_config import setup_logging
 from voyager_sdk.configuration import OperatorConfiguration
 from voyager_sdk.operator.operator_runner import OperatorRunner
-from exceptions.auth_exceptions import InvalidCredentialsException, FailedToLoginException
+
+from exceptions.auth_exceptions import (
+    InvalidCredentialsException,
+    FailedToLoginException,
+)
 
 config = Config()
 
@@ -51,9 +55,9 @@ def login():
                 break
         try:
             Authenticator.login(username, password)
-        except InvalidCredentialsException as e:
+        except InvalidCredentialsException:
             print("Failed to authenticate. Invalid credentials")
-        except FailedToLoginException as e:
+        except FailedToLoginException:
             print("Service unavailable.")
 
 
@@ -81,18 +85,37 @@ def operator():
 @click.option("--pipeline_entrypoint", required=True, help="Pipeline script (cwl or nf)")
 @click.option('--format', required=True,
               type=click.Choice(['CWL', 'NF'], case_sensitive=False), help="Pipeline script format (CWL or NF)")
+@click.option(
+    "--nfcore-template",
+    "nfcore_template",
+    is_flag=True,
+    default=False,
+    help="Pipeline follows the nf-core template (inputs parsed from nextflow_schema.json)",
+)
 def initialize_operator(name, pipeline_name, pipeline_github, pipeline_github_version, pipeline_entrypoint, format):
     print(f"Bootstrapping Operator {name} for Pipeline")
     current_dir = os.getcwd()
-    pipeline_format = ProtocolType.CWL if format.upper() == "CWL" else ProtocolType.NEXTFLOW
+    format = format.upper() if format else format
+    if format == "CWL":
+        if nfcore_template:
+            print("--nfcore-template is only supported with --format NF")
+            return
+        pipeline_format = ProtocolType.CWL
+    elif format == "NF":
+        pipeline_format = ProtocolType.NEXTFLOW
+    else:
+        exit(1)
     try:
-        OperatorBootstrapper.initialize(name,
-                                        current_dir,
-                                        pipeline_name,
-                                        pipeline_github,
-                                        pipeline_github_version,
-                                        pipeline_entrypoint,
-                                        pipeline_format)
+        OperatorBootstrapper.initialize(
+            name,
+            current_dir,
+            pipeline_name,
+            pipeline_github,
+            pipeline_github_version,
+            pipeline_entrypoint,
+            pipeline_format,
+            nfcore_template,
+        )
     except Exception as e:
         print(e)
         exit(1)
@@ -117,6 +140,7 @@ def run_operator(request_id, pairs, runs, dry_run):
             print("Need to run voyager-sdk pipeline register before submitting runs to voyager")
             exit(1)
         operator_runner.submit_runs(jobs)
+
 
 @operator.command("run_production")
 @click.option("--request-id", help="Run Operator based on metadata key igoRequestId")

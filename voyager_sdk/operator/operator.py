@@ -77,7 +77,7 @@ class Operator(object):
 
     def links_to_files(self):
         """
-        Override this method to put the list of operator generated files into the ticket description
+        Override to put operator-generated files into the ticket description.
         :return: list[string]
         """
         return {}

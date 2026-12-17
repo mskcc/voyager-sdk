@@ -6,14 +6,17 @@ from voyager_sdk.protocols.pipeline_resolver import PipelineResolver
 
 
 class CWLResolver(PipelineResolver):
-    def __init__(self, github, entrypoint, version=None):
+    def __init__(self, github, entrypoint, version=None, nfcore_template=None):
         super().__init__(github, entrypoint, version)
 
     def resolve(self):
         location = self._git_clone()
         output_name = os.path.join(location, self._file_name())
         with open(output_name, "w") as out:
-            subprocess.check_call(["cwlpack", os.path.join(location, self.entrypoint), "--json"], stdout=out)
+            subprocess.check_call(
+                ["cwlpack", os.path.join(location, self.entrypoint), "--json"],
+                stdout=out,
+            )
         with open(output_name) as f:
             pipeline = json.load(f)
         return pipeline

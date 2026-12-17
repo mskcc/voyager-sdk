@@ -26,7 +26,11 @@ class PipelineResolver(object):
         return config.pipeline_cache
 
     def _extract_dirname_from_github_link(self):
-        dirname = self.github.rsplit("/", 2)[1] if self.github.endswith("/") else self.github.rsplit("/", 1)[1]
+        dirname = (
+            self.github.rsplit("/", 2)[1]
+            if self.github.endswith("/")
+            else self.github.rsplit("/", 1)[1]
+        )
         if dirname.endswith(".git"):
             dirname = dirname[:-4]
         return dirname

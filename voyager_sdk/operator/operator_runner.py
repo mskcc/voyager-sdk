@@ -117,7 +117,9 @@ class OperatorRunner(object):
     def register_pipeline(self, output_directory, output_file_group):
         pipeline = self.operator_config.pipeline
         if not output_file_group:
-            output_file_group = VoyagerClient.get_file_group_id(config.output_file_group)["id"]
+            output_file_group = VoyagerClient.get_file_group_id(
+                config.output_file_group
+            )["id"]
         if not output_directory:
             output_directory = config.output_directory
         try:
@@ -126,6 +128,7 @@ class OperatorRunner(object):
                                                        pipeline.pipeline_link,
                                                        pipeline.pipeline_version,
                                                        pipeline.pipeline_entrypoint,
+                                                       pipeline.get("nfcore_template", False)
                                                        output_directory,
                                                        output_file_group
                                                        )
