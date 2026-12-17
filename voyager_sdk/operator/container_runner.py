@@ -3,7 +3,10 @@ import json
 import docker
 import logging
 import tempfile
-from exceptions.operator_exceptions import MissingArgumentsException, OperatorContainerException
+from exceptions.operator_exceptions import (
+    MissingArgumentsException,
+    OperatorContainerException,
+)
 
 CONTAINER_HOME = "/root"
 CONTAINER_CONFIG_PATH = f"{CONTAINER_HOME}/.voyagersdk/config.json"
@@ -23,10 +26,20 @@ class OperatorContainerRunner(object):
     at ~/.voyagersdk/config.json. It is always written to a private temp file first, so the host
     config is never mounted directly and host-specific paths can be replaced.
     """
+
     logger = logging.getLogger(__name__)
 
-    def __init__(self, image, config=None, config_path=None, environment=None,
-                 network_mode=None, timeout=600, docker_client=None, volumes=None):
+    def __init__(
+        self,
+        image,
+        config=None,
+        config_path=None,
+        environment=None,
+        network_mode=None,
+        timeout=600,
+        docker_client=None,
+        volumes=None,
+    ):
         """
         image: image tag or id of the packaged operator
         config: SDK config as dict (takes precedence over config_path)
@@ -45,19 +58,32 @@ class OperatorContainerRunner(object):
         self.timeout = timeout
         self.volumes = dict(volumes or {})
         reserved = {CONTAINER_CONFIG_PATH, CONTAINER_PAIRS_PATH}
-        clashing = [v.get("bind") for v in self.volumes.values() if v.get("bind") in reserved]
+        clashing = [
+            v.get("bind") for v in self.volumes.values() if v.get("bind") in reserved
+        ]
         if clashing:
-            raise MissingArgumentsException(f"Mount target(s) reserved for the SDK: {', '.join(clashing)}")
+            raise MissingArgumentsException(
+                f"Mount target(s) reserved for the SDK: {', '.join(clashing)}"
+            )
         self.client = docker_client or docker.from_env()
 
-    def get_jobs(self, request_id=None, pairs=None, runs=None, job_group_id=None, job_group_notifier_id=None):
+    def get_jobs(
+        self,
+        request_id=None,
+        pairs=None,
+        runs=None,
+        job_group_id=None,
+        job_group_notifier_id=None,
+    ):
         """
         pairs: dict of T/N pairs or path to a pairs json file
         runs: list of previous run ids
         :return: list of jobs (parsed JSON printed by `operator run_production`)
         """
         if not (request_id or pairs or runs):
-            raise MissingArgumentsException("request_id, pairs or runs needs to be defined")
+            raise MissingArgumentsException(
+                "request_id, pairs or runs needs to be defined"
+            )
         with tempfile.TemporaryDirectory(prefix="voyager-operator-") as tmp:
             volumes = dict(self.volumes)
             config_file = os.path.join(tmp, "config.json")
@@ -80,7 +106,11 @@ class OperatorContainerRunner(object):
 
     def _run(self, command, volumes):
         self.logger.info("Running operator container %s: %s", self.image, command)
-        kwargs = {"command": command, "volumes": volumes, "environment": self.environment}
+        kwargs = {
+            "command": command,
+            "volumes": volumes,
+            "environment": self.environment,
+        }
         if self.network_mode:
             kwargs["network_mode"] = self.network_mode
         container = self.client.containers.create(self.image, **kwargs)
@@ -90,10 +120,16 @@ class OperatorContainerRunner(object):
                 result = container.wait(timeout=self.timeout)
             except Exception as e:
                 # requests/urllib3 timeouts surface as generic exceptions from docker-py
-                raise OperatorContainerException(f"Operator container did not finish in {self.timeout}s: {e}")
+                raise OperatorContainerException(
+                    f"Operator container did not finish in {self.timeout}s: {e}"
+                )
             exit_code = result.get("StatusCode")
-            stdout = container.logs(stdout=True, stderr=False).decode("utf-8", errors="replace")
-            stderr = container.logs(stdout=False, stderr=True).decode("utf-8", errors="replace")
+            stdout = container.logs(stdout=True, stderr=False).decode(
+                "utf-8", errors="replace"
+            )
+            stderr = container.logs(stdout=False, stderr=True).decode(
+                "utf-8", errors="replace"
+            )
         finally:
             container.remove(force=True)
         if stderr.strip():
@@ -101,19 +137,25 @@ class OperatorContainerRunner(object):
         if exit_code != 0:
             raise OperatorContainerException(
                 f"Operator container exited with code {exit_code}: {stderr.strip()[-2000:]}",
-                exit_code=exit_code, stderr=stderr)
+                exit_code=exit_code,
+                stderr=stderr,
+            )
         try:
             return json.loads(stdout)
         except json.JSONDecodeError as e:
             raise OperatorContainerException(
                 f"Operator container did not return valid JSON ({e}): {stdout.strip()[:500]}",
-                exit_code=exit_code, stderr=stderr)
+                exit_code=exit_code,
+                stderr=stderr,
+            )
 
     def _container_config(self):
         if self.config is not None:
             config = dict(self.config)
         else:
-            path = self.config_path or os.path.join(os.path.expanduser("~"), ".voyagersdk", "config.json")
+            path = self.config_path or os.path.join(
+                os.path.expanduser("~"), ".voyagersdk", "config.json"
+            )
             with open(path, "r") as f:
                 config = json.load(f)
         # Host paths are meaningless inside the container

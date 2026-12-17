@@ -5,7 +5,11 @@ import shutil
 from pathlib import Path
 from string import Template
 from importlib.resources import files, as_file
-from voyager_sdk.configuration import OperatorConfiguration, PipelineConfig, OperatorConfig
+from voyager_sdk.configuration import (
+    OperatorConfiguration,
+    PipelineConfig,
+    OperatorConfig,
+)
 from voyager_sdk.protocols.pipeline_cache import PipelineCache
 
 
@@ -61,7 +65,8 @@ class $operator_name(Operator):
                 Job(inputs, name=None, tags={}, output_metadata={}, output_directory=None, app=None)
         """
         return []
-''')
+'''
+)
 
 CONFIG_TEMPLATE = {
     "pipeline": {
@@ -92,33 +97,53 @@ class OperatorBootstrapper(object):
         operator_package = operator_file_name
         operator_directory = os.path.join(base_dir, main_directory)
         # Resolve first so an invalid pipeline fails before anything is created on disk
-        pipeline_schema = PipelineCache.get_pipeline(pipeline_format, pipeline_link, pipeline_version, pipeline_endpoint)
+        pipeline_schema = PipelineCache.get_pipeline(
+            pipeline_format, pipeline_link, pipeline_version, pipeline_endpoint
+        )
         Path(operator_directory).mkdir(parents=True, exist_ok=True)
         config_path = OperatorConfiguration.config_path(operator_directory)
-        OperatorBootstrapper.initialize_config(config_path,
-                                               operator_name,
-                                               operator_file_name,
-                                               pipeline_name,
-                                               pipeline_link,
-                                               pipeline_version,
-                                               pipeline_endpoint,
-                                               pipeline_format,
-                                               pipeline_schema.get("nfcore"))
+        OperatorBootstrapper.initialize_config(
+            config_path,
+            operator_name,
+            operator_file_name,
+            pipeline_name,
+            pipeline_link,
+            pipeline_version,
+            pipeline_endpoint,
+            pipeline_format,
+            pipeline_schema.get("nfcore"),
+        )
         package_directory = os.path.join(operator_directory, operator_package)
         Path(package_directory).mkdir(parents=True, exist_ok=True)
         operator_file = os.path.join(package_directory, f"{operator_file_name}.py")
         with open(operator_file, "w", encoding="utf-8") as f:
             operator_content = OPERATOR_TEMPLATE.substitute(operator_name=operator_name)
             f.write(operator_content)
-        OperatorBootstrapper.copy_package_file("templates/README.md", os.path.join(operator_directory, "README.md"))
-        OperatorBootstrapper.copy_package_file("templates/requirements.txt.template", os.path.join(operator_directory, "requirements.txt"))
-        OperatorBootstrapper.copy_package_file("templates/setup.py.template",
-                                               os.path.join(operator_directory, "setup.py"))
-        OperatorBootstrapper.copy_package_file("templates/__init__.py.template",
-                                               os.path.join(package_directory, "__init__.py"))
-        OperatorBootstrapper.copy_package_file("templates/Dockerfile.template", os.path.join(operator_directory, "Dockerfile"))
-        OperatorBootstrapper.copy_package_file("templates/dockerignore.template", os.path.join(operator_directory, ".dockerignore"))
-        OperatorBootstrapper.update_setup_py(operator_name, main_directory, operator_directory)
+        OperatorBootstrapper.copy_package_file(
+            "templates/README.md", os.path.join(operator_directory, "README.md")
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/requirements.txt.template",
+            os.path.join(operator_directory, "requirements.txt"),
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/setup.py.template", os.path.join(operator_directory, "setup.py")
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/__init__.py.template",
+            os.path.join(package_directory, "__init__.py"),
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/Dockerfile.template",
+            os.path.join(operator_directory, "Dockerfile"),
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/dockerignore.template",
+            os.path.join(operator_directory, ".dockerignore"),
+        )
+        OperatorBootstrapper.update_setup_py(
+            operator_name, main_directory, operator_directory
+        )
         pipeline_schema = PipelineCache.get_pipeline(
             pipeline_format,
             pipeline_link,
@@ -162,18 +187,32 @@ class OperatorBootstrapper(object):
             f.write(updated_content)
 
     @staticmethod
-    def initialize_config(config_path, operator_name, operator_package, pipeline_name, pipeline_link, pipeline_version, pipeline_entrypoint, pipeline_format, nfcore_template=False):
+    def initialize_config(
+        config_path,
+        operator_name,
+        operator_package,
+        pipeline_name,
+        pipeline_link,
+        pipeline_version,
+        pipeline_entrypoint,
+        pipeline_format,
+        nfcore_template=False,
+    ):
         Path(config_path).parent.mkdir(parents=True, exist_ok=True)
         operator_configuration = OperatorConfiguration({}, None)
-        operator_configuration.pipeline = PipelineConfig(pipeline_name=pipeline_name,
-                                                         pipeline_link=pipeline_link,
-                                                         pipeline_version=pipeline_version,
-                                                         pipeline_entrypoint=pipeline_entrypoint,
-                                                         pipeline_format=pipeline_format,
-                                                         nfcore_template=nfcore_template)
-        operator_configuration.operator = OperatorConfig(class_name=operator_name,
-                                                         package_name=operator_package,
-                                                         args=["igoRequestId"])
+        operator_configuration.pipeline = PipelineConfig(
+            pipeline_name=pipeline_name,
+            pipeline_link=pipeline_link,
+            pipeline_version=pipeline_version,
+            pipeline_entrypoint=pipeline_entrypoint,
+            pipeline_format=pipeline_format,
+            nfcore_template=nfcore_template,
+        )
+        operator_configuration.operator = OperatorConfig(
+            class_name=operator_name,
+            package_name=operator_package,
+            args=["igoRequestId"],
+        )
         operator_configuration.dump(config_path)
 
     @staticmethod

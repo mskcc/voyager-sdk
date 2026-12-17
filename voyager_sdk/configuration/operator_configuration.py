@@ -77,9 +77,13 @@ class OperatorConfiguration(object):
     def load(cls, config_path=None):
         configuration_path = config_path or OperatorConfiguration.config_path()
         inputs_path = os.path.join(os.path.dirname(configuration_path), "inputs.json")
-        missing = [p for p in (configuration_path, inputs_path) if not os.path.exists(p)]
+        missing = [
+            p for p in (configuration_path, inputs_path) if not os.path.exists(p)
+        ]
         if missing:
-            raise OperatorNotFoundException(f"Operator configuration file(s) not found: {', '.join(missing)}")
+            raise OperatorNotFoundException(
+                f"Operator configuration file(s) not found: {', '.join(missing)}"
+            )
         with open(configuration_path, "r") as f:
             config = json.load(f)
         with open(inputs_path, "r") as f:

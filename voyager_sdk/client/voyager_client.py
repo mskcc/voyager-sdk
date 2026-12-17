@@ -92,7 +92,9 @@ class VoyagerClient(object):
         try:
             auth = Authenticator.get_auth()
         except (JWTTokenExpiredException, AuthenticationException):
-            raise AuthenticationException(f"Failed to authenticate for {config.base_url}")
+            raise AuthenticationException(
+                f"Failed to authenticate for {config.base_url}"
+            )
         if auth["type"] == "JWT":
             return {"Authorization": f"Bearer {config.auth_token}"}
         if auth["type"] == "SERVICE":
@@ -100,7 +102,9 @@ class VoyagerClient(object):
         raise AuthenticationException(f"Need to login to run command")
 
     @staticmethod
-    def register_operator(name, version, class_name, github_url, pipeline_id, operator_id=None):
+    def register_operator(
+        name, version, class_name, github_url, pipeline_id, operator_id=None
+    ):
         """
         Create the V2 operator linked to pipeline_id; Beagle then builds its image from github_url@version.
         With operator_id the existing operator is updated instead (a new version triggers a rebuild). If that

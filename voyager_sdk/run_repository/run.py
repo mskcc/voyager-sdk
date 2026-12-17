@@ -4,8 +4,18 @@ from fnmatch import fnmatch
 class RunFile(object):
     """A File from a run's inputs or outputs, resolved to its path"""
 
-    def __init__(self, id=None, path=None, basename=None, nameroot=None, nameext=None, size=None, checksum=None,
-                 secondary_files=None, contents=None):
+    def __init__(
+        self,
+        id=None,
+        path=None,
+        basename=None,
+        nameroot=None,
+        nameext=None,
+        size=None,
+        checksum=None,
+        secondary_files=None,
+        contents=None,
+    ):
         self.file_id = id
         self.path = path
         self.basename = basename
@@ -39,7 +49,11 @@ class RunFile(object):
         if self.file_id:
             value = {"class": "File", "location": f"bid://{self.file_id}"}
         elif self.contents is not None:
-            value = {"class": "File", "basename": self.basename, "contents": self.contents}
+            value = {
+                "class": "File",
+                "basename": self.basename,
+                "contents": self.contents,
+            }
         else:
             value = {"class": "File", "location": f"juno://{self.path}"}
         if self.secondary_files:
@@ -107,9 +121,24 @@ class Run(object):
     output_files(pattern=...) to pick files from them.
     """
 
-    def __init__(self, id, name=None, status=None, pipeline=None, tags=None, samples=None, inputs=None, outputs=None,
-                 output_metadata=None, output_directory=None, operator_run=None, job_group=None, created_date=None,
-                 finished_date=None, **kwargs):
+    def __init__(
+        self,
+        id,
+        name=None,
+        status=None,
+        pipeline=None,
+        tags=None,
+        samples=None,
+        inputs=None,
+        outputs=None,
+        output_metadata=None,
+        output_directory=None,
+        operator_run=None,
+        job_group=None,
+        created_date=None,
+        finished_date=None,
+        **kwargs,
+    ):
         self.run_id = id
         self.name = name
         self.status = status
@@ -128,8 +157,12 @@ class Run(object):
     @classmethod
     def from_json(cls, obj):
         obj = dict(obj)
-        obj["inputs"] = {name: _parse_port_value(v) for name, v in (obj.get("inputs") or {}).items()}
-        obj["outputs"] = {name: _parse_port_value(v) for name, v in (obj.get("outputs") or {}).items()}
+        obj["inputs"] = {
+            name: _parse_port_value(v) for name, v in (obj.get("inputs") or {}).items()
+        }
+        obj["outputs"] = {
+            name: _parse_port_value(v) for name, v in (obj.get("outputs") or {}).items()
+        }
         return cls(**obj)
 
     def to_json(self):
@@ -140,8 +173,12 @@ class Run(object):
             "pipeline": self.pipeline,
             "tags": self.tags,
             "samples": self.samples,
-            "inputs": {name: _serialize_port_value(v) for name, v in self.inputs.items()},
-            "outputs": {name: _serialize_port_value(v) for name, v in self.outputs.items()},
+            "inputs": {
+                name: _serialize_port_value(v) for name, v in self.inputs.items()
+            },
+            "outputs": {
+                name: _serialize_port_value(v) for name, v in self.outputs.items()
+            },
             "output_metadata": self.output_metadata,
             "output_directory": self.output_directory,
             "operator_run": self.operator_run,

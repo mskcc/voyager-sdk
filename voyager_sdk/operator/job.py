@@ -13,6 +13,7 @@ class Job(object):
     output_directory: where outputs are written. If not set, the default output directory is used
     app: pipeline id. If not set, the operator's registered pipeline is used
     """
+
     inputs: dict
     name: str = None
     tags: dict = field(default_factory=dict)
@@ -22,7 +23,9 @@ class Job(object):
 
     def __post_init__(self):
         if not isinstance(self.inputs, dict):
-            raise TypeError(f"Job inputs must be a dict, got {type(self.inputs).__name__}")
+            raise TypeError(
+                f"Job inputs must be a dict, got {type(self.inputs).__name__}"
+            )
         self.tags = self.tags or {}
         self.output_metadata = self.output_metadata or {}
 
@@ -43,9 +46,11 @@ class Job(object):
 
     @classmethod
     def from_dict(cls, data):
-        return cls(inputs=data["inputs"],
-                   name=data.get("name"),
-                   tags=data.get("tags"),
-                   output_metadata=data.get("output_metadata"),
-                   output_directory=data.get("output_directory"),
-                   app=data.get("app"))
+        return cls(
+            inputs=data["inputs"],
+            name=data.get("name"),
+            tags=data.get("tags"),
+            output_metadata=data.get("output_metadata"),
+            output_directory=data.get("output_directory"),
+            app=data.get("app"),
+        )

@@ -16,9 +16,10 @@ RUN_IDS_PER_REQUEST = 50
 
 
 class RunRepository(object):
-
     @classmethod
-    def filter(cls, run_ids=None, operator_run=None, job_groups=None, status=None, per_page=10):
+    def filter(
+        cls, run_ids=None, operator_run=None, job_groups=None, status=None, per_page=10
+    ):
         """
         Runs with inputs and outputs resolved to file paths. Needs at least one of run_ids, operator_run
         or job_groups.
@@ -38,9 +39,14 @@ class RunRepository(object):
         if not run_ids:
             return VoyagerAPIIterator(endpoint, params, Run, per_page=per_page)
         run_ids = [str(r) for r in run_ids]
-        chunks = [run_ids[i:i + RUN_IDS_PER_REQUEST] for i in range(0, len(run_ids), RUN_IDS_PER_REQUEST)]
+        chunks = [
+            run_ids[i : i + RUN_IDS_PER_REQUEST]
+            for i in range(0, len(run_ids), RUN_IDS_PER_REQUEST)
+        ]
         return itertools.chain.from_iterable(
-            VoyagerAPIIterator(endpoint, {**params, "run_ids": ",".join(chunk)}, Run, per_page=per_page)
+            VoyagerAPIIterator(
+                endpoint, {**params, "run_ids": ",".join(chunk)}, Run, per_page=per_page
+            )
             for chunk in chunks
         )
 
@@ -56,7 +62,9 @@ class RunRepository(object):
         try:
             auth = Authenticator.get_auth()
         except (JWTTokenExpiredException, AuthenticationException):
-            raise AuthenticationException(f"Failed to authenticate for {config.base_url}")
+            raise AuthenticationException(
+                f"Failed to authenticate for {config.base_url}"
+            )
         if auth["type"] == "JWT":
             return {"Authorization": f"Bearer {config.auth_token}"}
         if auth["type"] == "SERVICE":
