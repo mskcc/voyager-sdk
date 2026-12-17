@@ -99,7 +99,7 @@ class VoyagerClient(object):
             return {"Authorization": f"Bearer {config.auth_token}"}
         if auth["type"] == "SERVICE":
             return {"Authorization": f"Token {config.service_token}"}
-        raise AuthenticationException(f"Need to login to run command")
+        raise AuthenticationException("Need to login to run command")
 
     @staticmethod
     def register_operator(

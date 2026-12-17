@@ -117,6 +117,7 @@ def initialize_operator(
     pipeline_github_version,
     pipeline_entrypoint,
     format,
+    nfcore_template,
 ):
     print(f"Bootstrapping Operator {name} for Pipeline")
     current_dir = os.getcwd()
@@ -273,10 +274,10 @@ def main(verbose):
 
 
 if config.mode == "SERVICE":
-    ## TODO: Add commands for SERVICE mode
+    # TODO: Add commands for SERVICE mode
     pass
 elif config.mode == "LOCAL":
-    ## TODO: Add commands for LOCAL mode
+    # TODO: Add commands for LOCAL mode
     pass
 
 main.add_command(login)

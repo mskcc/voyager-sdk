@@ -1,7 +1,6 @@
 import os
 import json
 from voyager_sdk.protocols.pipeline_resolver import PipelineResolver
-from exceptions.operator_exceptions import PipelineSchemaNotFoundException
 
 NFCORE_OUTPUTS = [
     {"id": "outputs", "schema": {"type": {"items": "File", "type": "array"}}}

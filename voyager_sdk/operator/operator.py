@@ -1,8 +1,6 @@
 import logging
 from config import Config
-from voyager_sdk.file_repository import FileRepository
 from voyager_sdk.run_repository import RunRepository
-
 
 config = Config()
 

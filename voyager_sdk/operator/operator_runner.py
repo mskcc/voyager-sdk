@@ -171,19 +171,16 @@ class OperatorRunner(object):
             )["id"]
         if not output_directory:
             output_directory = config.output_directory
-        try:
-            response = VoyagerClient.register_pipeline(
-                pipeline.pipeline_format,
-                pipeline.pipeline_name,
-                pipeline.pipeline_link,
-                pipeline.pipeline_version,
-                pipeline.pipeline_entrypoint,
-                pipeline.get("nfcore_template", False),
-                output_directory,
-                output_file_group,
-            )
-        except Exception as e:
-            raise
+        response = VoyagerClient.register_pipeline(
+            pipeline.pipeline_format,
+            pipeline.pipeline_name,
+            pipeline.pipeline_link,
+            pipeline.pipeline_version,
+            pipeline.pipeline_entrypoint,
+            pipeline.get("nfcore_template", False),
+            output_directory,
+            output_file_group,
+        )
         self.operator_config.pipeline.pipeline_id = response["id"]
         self.operator_config.dump(self.configuration_path)
         return self.operator_config.pipeline
