@@ -15,6 +15,7 @@ class Operator(object):
         run_ids=[],
         pipeline=None,
         pairing=None,
+        pairs=None,
         output_directory_prefix=None,
         file_group=None,
         job_group_id=None,
@@ -27,7 +28,7 @@ class Operator(object):
         if not self.file_group:
             self.file_group = config.default_file_group
         self.files = None
-        self.pairing = pairing
+        self.pairing = pairing if pairing is not None else pairs
         # {"pairs": [{"tumor": "tumorSampleName", "normal": "normalSampleName"}]}
         self.output_directory_prefix = output_directory_prefix
         self._jobs = []

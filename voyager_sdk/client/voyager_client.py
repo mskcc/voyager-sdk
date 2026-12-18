@@ -103,20 +103,15 @@ class VoyagerClient(object):
 
     @staticmethod
     def register_operator(
-        name, version, class_name, github_url, pipeline_id, operator_id=None
+        name, version, class_name, package_name, github, pipeline_id, operator_id=None
     ):
-        """
-        Create the V2 operator linked to pipeline_id; Beagle then builds its image from github_url@version.
-        With operator_id the existing operator is updated instead (a new version triggers a rebuild). If that
-        operator no longer exists a new one is created.
-        """
         body = {
             "name": name,
-            "type": "V2",
-            "class_name": class_name,
-            "github_url": github_url,
             "version": version,
-            "pipelines": [pipeline_id],
+            "class_name": class_name,
+            "package_name": package_name,
+            "github": github,
+            "pipeline_id": pipeline_id,
         }
         authorization = VoyagerClient._authorization()
         if operator_id:
@@ -125,7 +120,7 @@ class VoyagerClient(object):
             if response.status_code != 404:
                 response.raise_for_status()
                 return response.json()
-        endpoint = urljoin(config.base_url, VoyagerAPI.OPERATOR)
+        endpoint = urljoin(config.base_url, "v0/run/sdk-operator/")
         response = requests.post(endpoint, json=body, headers=authorization)
         response.raise_for_status()
         return response.json()
