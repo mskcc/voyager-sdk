@@ -28,14 +28,19 @@ def test_job_defaults_validation_and_serialization():
         "output_directory": "/out",
         "app": 7,
     }
-    assert Job.from_dict({
-        "inputs": {"x": 2},
-        "name": "from",
-        "tags": {"a": "b"},
-        "output_metadata": {"c": "d"},
-        "output_directory": "/tmp",
-        "app": 8,
-    }).to_dict()["name"] == "from"
+    assert (
+        Job.from_dict(
+            {
+                "inputs": {"x": 2},
+                "name": "from",
+                "tags": {"a": "b"},
+                "output_metadata": {"c": "d"},
+                "output_directory": "/tmp",
+                "app": 8,
+            }
+        ).to_dict()["name"]
+        == "from"
+    )
 
     with pytest.raises(TypeError, match="Job inputs must be a dict"):
         Job(inputs=["not", "a", "dict"])

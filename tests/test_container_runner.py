@@ -1,6 +1,5 @@
 import json
 import os
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -57,7 +56,9 @@ def test_get_jobs_builds_command_and_volume_mounts(module, tmp_path, monkeypatch
         network_mode="host",
         docker_client=fake_client(container),
     )
-    monkeypatch.setattr(module.tempfile, "TemporaryDirectory", lambda **kwargs: tmp_path)
+    monkeypatch.setattr(
+        module.tempfile, "TemporaryDirectory", lambda **kwargs: tmp_path
+    )
 
     result = runner.get_jobs(
         request_id="REQ-1",
@@ -71,7 +72,10 @@ def test_get_jobs_builds_command_and_volume_mounts(module, tmp_path, monkeypatch
     create_kwargs = runner.client.containers.create.call_args.kwargs
     assert create_kwargs["network_mode"] == "host"
     assert create_kwargs["environment"] == {"MODE": "test"}
-    assert create_kwargs["volumes"][os.path.join(str(tmp_path), "pairs.json")]["bind"] == module.CONTAINER_PAIRS_PATH
+    assert (
+        create_kwargs["volumes"][os.path.join(str(tmp_path), "pairs.json")]["bind"]
+        == module.CONTAINER_PAIRS_PATH
+    )
     command = create_kwargs["command"]
     assert command[:4] == ["operator", "run_production", "--request-id", "REQ-1"]
     assert "--pairs" in command

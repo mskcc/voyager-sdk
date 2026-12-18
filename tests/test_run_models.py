@@ -2,7 +2,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-import requests
 
 from voyager_sdk.run_repository.run import (
     Run,
@@ -21,7 +20,11 @@ def run_file(name="sample.bam", file_id=None, contents=None):
         size=10,
         contents=contents,
         secondary_files=[
-            RunFile(id=2 if file_id else None, path=f"/data/{name}.bai", basename=f"{name}.bai")
+            RunFile(
+                id=2 if file_id else None,
+                path=f"/data/{name}.bai",
+                basename=f"{name}.bai",
+            )
         ],
     )
 
@@ -35,7 +38,9 @@ def test_run_file_from_json_round_trip():
         "nameext": ".bam",
         "size": 100,
         "checksum": "abc",
-        "secondaryFiles": [{"id": 6, "path": "/data/sample.bam.bai", "basename": "sample.bam.bai"}],
+        "secondaryFiles": [
+            {"id": 6, "path": "/data/sample.bam.bai", "basename": "sample.bam.bai"}
+        ],
         "contents": None,
     }
     file = RunFile.from_json(obj)
@@ -48,9 +53,18 @@ def test_run_file_from_json_round_trip():
 @pytest.mark.parametrize(
     ("file", "expected"),
     [
-        (RunFile(id=5, path="/data/a", basename="a"), {"class": "File", "location": "bid://5"}),
-        (RunFile(path="/data/a", basename="a", contents="hello"), {"class": "File", "basename": "a", "contents": "hello"}),
-        (RunFile(path="/data/a", basename="a"), {"class": "File", "location": "juno:///data/a"}),
+        (
+            RunFile(id=5, path="/data/a", basename="a"),
+            {"class": "File", "location": "bid://5"},
+        ),
+        (
+            RunFile(path="/data/a", basename="a", contents="hello"),
+            {"class": "File", "basename": "a", "contents": "hello"},
+        ),
+        (
+            RunFile(path="/data/a", basename="a"),
+            {"class": "File", "location": "juno:///data/a"},
+        ),
     ],
 )
 def test_run_file_to_input(file, expected):
@@ -60,7 +74,9 @@ def test_run_file_to_input(file, expected):
 def test_run_file_to_input_includes_secondary_files():
     secondary = RunFile(id=2, path="/data/a.bai", basename="a.bai")
     file = RunFile(id=1, path="/data/a", basename="a", secondary_files=[secondary])
-    assert file.to_input()["secondaryFiles"] == [{"class": "File", "location": "bid://2"}]
+    assert file.to_input()["secondaryFiles"] == [
+        {"class": "File", "location": "bid://2"}
+    ]
 
 
 def test_port_value_parsing_serializing_and_collection():
@@ -82,8 +98,19 @@ def test_run_properties_and_json_round_trip():
         "pipeline": {"name": "WGS", "version": "2", "pipeline_type": "CWL"},
         "tags": {"igoRequestId": "REQ-1"},
         "samples": ["S1"],
-        "inputs": {"reads": {"class": "File", "id": 1, "path": "/data/a.fastq", "basename": "a.fastq"}},
-        "outputs": {"maf": [{"class": "File", "id": 2, "path": "/data/a.maf", "basename": "a.maf"}]},
+        "inputs": {
+            "reads": {
+                "class": "File",
+                "id": 1,
+                "path": "/data/a.fastq",
+                "basename": "a.fastq",
+            }
+        },
+        "outputs": {
+            "maf": [
+                {"class": "File", "id": 2, "path": "/data/a.maf", "basename": "a.maf"}
+            ]
+        },
         "output_metadata": {"kind": "analysis"},
         "output_directory": "/out",
         "operator_run": "op-1",
@@ -123,11 +150,15 @@ def test_run_output_and_input_file_filters():
 def test_run_repository_filter_chunks_ids(monkeypatch):
     import voyager_sdk.run_repository.run_repository as module
 
-    monkeypatch.setattr(module, "config", SimpleNamespace(base_url="https://voyager.example/"))
+    monkeypatch.setattr(
+        module, "config", SimpleNamespace(base_url="https://voyager.example/")
+    )
     iterator = Mock(return_value=iter([]))
     monkeypatch.setattr(module, "VoyagerAPIIterator", iterator)
     run_ids = [str(i) for i in range(51)]
-    result = list(module.RunRepository.filter(run_ids=run_ids, status="COMPLETED", per_page=25))
+    result = list(
+        module.RunRepository.filter(run_ids=run_ids, status="COMPLETED", per_page=25)
+    )
     assert iterator.call_count == 2
     assert "run_ids" in iterator.call_args_list[0].args[1]
     assert result == []
@@ -143,7 +174,9 @@ def test_run_repository_filter_without_selector(monkeypatch):
 def test_run_repository_filter_operator_and_job_groups(monkeypatch):
     import voyager_sdk.run_repository.run_repository as module
 
-    monkeypatch.setattr(module, "config", SimpleNamespace(base_url="https://voyager.example/"))
+    monkeypatch.setattr(
+        module, "config", SimpleNamespace(base_url="https://voyager.example/")
+    )
     iterator = Mock()
     monkeypatch.setattr(module, "VoyagerAPIIterator", iterator)
     module.RunRepository.filter(operator_run=9, job_groups=[1, 2], status="FAILED")
@@ -178,8 +211,14 @@ def test_run_repository_authorization(monkeypatch, auth_type):
 def test_run_repository_get(monkeypatch):
     import voyager_sdk.run_repository.run_repository as module
 
-    monkeypatch.setattr(module, "config", SimpleNamespace(base_url="https://voyager.example/"))
-    monkeypatch.setattr(module.RunRepository, "_authorization", Mock(return_value={"Authorization": "Token x"}))
+    monkeypatch.setattr(
+        module, "config", SimpleNamespace(base_url="https://voyager.example/")
+    )
+    monkeypatch.setattr(
+        module.RunRepository,
+        "_authorization",
+        Mock(return_value={"Authorization": "Token x"}),
+    )
     response = Mock()
     response.json.return_value = {"id": "run-1", "status": "COMPLETED"}
     monkeypatch.setattr(module.requests, "get", Mock(return_value=response))
