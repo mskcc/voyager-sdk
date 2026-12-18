@@ -98,7 +98,11 @@ class OperatorBootstrapper(object):
         operator_directory = os.path.join(base_dir, main_directory)
         # Resolve first so an invalid pipeline fails before anything is created on disk
         pipeline_schema = PipelineCache.get_pipeline(
-            pipeline_format, pipeline_link, pipeline_version, pipeline_endpoint
+            pipeline_format,
+            pipeline_link,
+            pipeline_version,
+            pipeline_endpoint,
+            nfcore_template,
         )
         Path(operator_directory).mkdir(parents=True, exist_ok=True)
         config_path = OperatorConfiguration.config_path(operator_directory)
@@ -111,7 +115,7 @@ class OperatorBootstrapper(object):
             pipeline_version,
             pipeline_endpoint,
             pipeline_format,
-            pipeline_schema.get("nfcore"),
+            nfcore_template,
         )
         package_directory = os.path.join(operator_directory, operator_package)
         Path(package_directory).mkdir(parents=True, exist_ok=True)
@@ -144,14 +148,6 @@ class OperatorBootstrapper(object):
         OperatorBootstrapper.update_setup_py(
             operator_name, main_directory, operator_directory
         )
-        pipeline_schema = PipelineCache.get_pipeline(
-            pipeline_format,
-            pipeline_link,
-            pipeline_version,
-            pipeline_endpoint,
-            nfcore_template,
-        )
-
         input_schema_path = OperatorConfiguration.input_schema_path(operator_directory)
         OperatorBootstrapper.initialize_input_schema(
             input_schema_path, pipeline_schema["inputs"]

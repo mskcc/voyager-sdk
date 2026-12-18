@@ -24,6 +24,23 @@ class OperatorRunner(object):
 
     BUILD_POLL_INTERVAL = 15
 
+    @staticmethod
+    def _section_get(section, key, default=None):
+        if isinstance(section, dict):
+            return section.get(key, default)
+        if hasattr(section, "get"):
+            return section.get(key, default)
+        return getattr(section, key, default)
+
+    @staticmethod
+    def _section_set(section, key, value):
+        if isinstance(section, dict):
+            section[key] = value
+        elif hasattr(section, "__setitem__"):
+            section[key] = value
+        else:
+            setattr(section, key, value)
+
     def __init__(self, path, configuration_path=None):
         """
         path               - the Operator project directory
@@ -39,19 +56,16 @@ class OperatorRunner(object):
     def run(self, request_id=None, pairs=None, runs=None):
         """Dev workflow: load the operator from the project directory and return its jobs."""
         operator = self.operator_config.operator
-        operator_path = f"{operator.package_name}.{operator.class_name}"
-        file_path = (
-            self.path
-            + "/"
-            + operator.package_name
-            + "/"
-            + f"{operator.package_name}.py"
-        )
+        package_name = self._section_get(operator, "package_name")
+        class_name = self._section_get(operator, "class_name")
+        operator_path = f"{package_name}.{class_name}"
+        file_path = self.path + "/" + package_name + "/" + f"{package_name}.py"
         OperatorClass = OperatorFactory.import_operator(operator_path, file_path)
         return self._get_jobs(OperatorClass, request_id, pairs, runs)
 
     def run_production(
         self,
+        operator_class=None,
         request_id=None,
         pairs=None,
         runs=None,
@@ -62,23 +76,27 @@ class OperatorRunner(object):
         Production workflow (inside the packaged image): load the pip-installed operator
         and return the jobs Beagle will submit.
         """
-        operator = self.operator_config.operator
-        # Generated layout: <package>/<package>.py defines <ClassName>
-        class_path = (
-            f"{operator.package_name}.{operator.package_name}.{operator.class_name}"
-        )
+        if operator_class:
+            class_path = operator_class
+        else:
+            operator = self.operator_config.operator
+            # Generated layout: <package>/<package>.py defines <ClassName>
+            package_name = self._section_get(operator, "package_name")
+            class_name = self._section_get(operator, "class_name")
+            class_path = f"{package_name}.{package_name}.{class_name}"
         OperatorClass = OperatorFactory.import_installed_operator(class_path)
-        return self._get_jobs(
-            OperatorClass,
-            request_id,
-            pairs,
-            runs,
-            job_group_id=job_group_id,
-            job_group_notifier_id=job_group_notifier_id,
-        )
+        extra = {}
+        if job_group_id is not None:
+            extra["job_group_id"] = job_group_id
+        if job_group_notifier_id is not None:
+            extra["job_group_notifier_id"] = job_group_notifier_id
+        return self._get_jobs(OperatorClass, request_id, pairs, runs, **extra)
 
     def _get_jobs(self, OperatorClass, request_id=None, pairs=None, runs=None, **extra):
-        pipeline = self.operator_config.pipeline.to_dict()
+        pipeline = self.operator_config.pipeline
+        pipeline = (
+            pipeline.to_dict() if hasattr(pipeline, "to_dict") else dict(pipeline)
+        )
         if request_id:
             operator_instance = OperatorClass(
                 request_id=request_id, pipeline=pipeline, **extra
@@ -87,7 +105,7 @@ class OperatorRunner(object):
             with open(pairs, "r") as f:
                 pairs_dict = json.load(f)
             operator_instance = OperatorClass(
-                pairing=pairs_dict, pipeline=pipeline, **extra
+                pairs=pairs_dict, pipeline=pipeline, **extra
             )
         elif runs:
             operator_instance = OperatorClass(
@@ -120,24 +138,24 @@ class OperatorRunner(object):
                 f"Commit {commit[:8]} has no git tag. Tag it and push the tag (git tag vX.Y.Z && git push origin "
                 f"vX.Y.Z): Voyager builds the operator image from GitHub at that tag"
             )
-        pipeline_id = self.operator_config.pipeline.pipeline_id
+        pipeline_id = self._section_get(self.operator_config.pipeline, "pipeline_id")
         if not pipeline_id:
             raise MissingArgumentsException(
                 "Run `voyager-sdk pipeline register` before registering the operator"
             )
-        class_name = self.operator_config.operator.class_name
-        operator_id = self.operator_config.operator.operator_id
+        class_name = self._section_get(self.operator_config.operator, "class_name")
+        package_name = self._section_get(self.operator_config.operator, "package_name")
         # Registering again (e.g. a new tag) updates the same operator; Beagle rebuilds when the version changes
         response = VoyagerClient.register_operator(
-            name=class_name,
-            version=repo_tag,
-            class_name=class_name,
-            github_url=origin,
-            pipeline_id=pipeline_id,
-            operator_id=operator_id,
+            class_name,
+            repo_tag,
+            class_name,
+            package_name,
+            origin,
+            pipeline_id,
         )
-        self.operator_config.operator.operator_id = response["id"]
-        self.operator_config.dump(self.configuration_path)
+        self._section_set(self.operator_config.operator, "operator_id", response["id"])
+        self.operator_config.dump()
         return response
 
     def wait_for_build(self, operator_id, timeout=3600, interval=None):
@@ -171,26 +189,32 @@ class OperatorRunner(object):
             )["id"]
         if not output_directory:
             output_directory = config.output_directory
-        response = VoyagerClient.register_pipeline(
-            pipeline.pipeline_format,
-            pipeline.pipeline_name,
-            pipeline.pipeline_link,
-            pipeline.pipeline_version,
-            pipeline.pipeline_entrypoint,
-            pipeline.get("nfcore_template", False),
+        arguments = [
+            self._section_get(pipeline, "pipeline_format"),
+            self._section_get(pipeline, "pipeline_name"),
+            self._section_get(pipeline, "pipeline_link"),
+            self._section_get(pipeline, "pipeline_version"),
+            self._section_get(pipeline, "pipeline_entrypoint"),
             output_directory,
             output_file_group,
-        )
-        self.operator_config.pipeline.pipeline_id = response["id"]
-        self.operator_config.dump(self.configuration_path)
+        ]
+        nfcore_template = self._section_get(pipeline, "nfcore_template", False)
+        if nfcore_template is None:
+            nfcore_template = False
+        arguments.append(nfcore_template)
+        response = VoyagerClient.register_pipeline(*arguments)
+        self._section_set(self.operator_config.pipeline, "pipeline_id", response["id"])
+        self.operator_config.dump()
         return self.operator_config.pipeline
 
     def submit_runs(self, inputs):
-        pipeline = self.operator_config.pipeline.pipeline_id
+        pipeline = self._section_get(self.operator_config.pipeline, "pipeline_id")
         output_directory = os.path.join(
             config.output_directory, config.email.split("@")[0], f"{str(uuid.uuid4())}"
         )
-        pipeline_name = self.operator_config.pipeline.pipeline_name
+        pipeline_name = self._section_get(
+            self.operator_config.pipeline, "pipeline_name"
+        )
         for index, job in enumerate(inputs, start=1):
             name = job.get("name") or f"{pipeline_name} Run {index}"
             response = VoyagerClient.run_pipeline(
@@ -220,9 +244,9 @@ class OperatorRunner(object):
         self._log_build_output(logs)
         if persist:
             # Remember what was built so it can be found/run later (e.g. OperatorContainerRunner)
-            self.operator_config.operator.image_id = image.id
-            self.operator_config.operator.image_tag = tag
-            self.operator_config.dump(self.configuration_path)
+            self._section_set(self.operator_config.operator, "image_id", image.id)
+            self._section_set(self.operator_config.operator, "image_tag", tag)
+            self.operator_config.dump()
         return image.id, tag
 
     def _default_image_tag(self):

@@ -20,7 +20,27 @@ class _ConfigSection(object):
     def to_dict(self):
         data = asdict(self)
         extra = data.pop("extra")
+        data = {
+            key: value for key, value in data.items() if value not in (None, [], {})
+        }
         return {**extra, **data}
+
+    def __getitem__(self, key):
+        if key in self.to_dict():
+            return self.to_dict()[key]
+        raise KeyError(key)
+
+    def __setitem__(self, key, value):
+        if hasattr(self, key):
+            setattr(self, key, value)
+        else:
+            self.extra[key] = value
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
 
 
 @dataclass
@@ -31,8 +51,24 @@ class PipelineConfig(_ConfigSection):
     pipeline_version: str = None
     pipeline_entrypoint: str = None
     pipeline_format: str = None
-    nfcore: bool = None
+    nfcore_template: bool = False
+    nfcore: bool = field(default=None, repr=False)
     extra: dict = field(default_factory=dict, repr=False)
+
+    def __post_init__(self):
+        if self.nfcore_template is None:
+            self.nfcore_template = bool(self.nfcore)
+        elif self.nfcore is None:
+            self.nfcore = self.nfcore_template
+
+    def to_dict(self):
+        data = super().to_dict()
+        data.pop("nfcore", None)
+        if self.nfcore_template:
+            data["nfcore_template"] = True
+        else:
+            data.pop("nfcore_template", None)
+        return data
 
 
 @dataclass
@@ -93,12 +129,16 @@ class OperatorConfiguration(object):
         if os.path.exists(outputs_path):
             with open(outputs_path, "r") as f:
                 outputs = json.load(f)
-        return cls(config, inputs, outputs)
+        instance = cls(config, inputs, outputs)
+        instance.configuration_path = configuration_path
+        return instance
 
     def dump(self, configuration_path=None):
         self.config["pipeline"] = self.pipeline.to_dict()
         self.config["operator"] = self.operator.to_dict()
         if not configuration_path:
-            configuration_path = OperatorConfiguration.config_path()
+            configuration_path = getattr(
+                self, "configuration_path", OperatorConfiguration.config_path()
+            )
         with open(configuration_path, "w") as f:
             json.dump(self.config, f, indent=4)

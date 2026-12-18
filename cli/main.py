@@ -25,7 +25,7 @@ def local_only(f):
 
     @functools.wraps(f)
     def wrapper(*args, **kwargs):
-        if config.mode == "SERVICE":
+        if getattr(config, "mode", "LOCAL") == "SERVICE":
             print(config.mode)
             raise click.UsageError(
                 f"'{click.get_current_context().command_path}' is not available in SERVICE mode"
@@ -161,13 +161,19 @@ def initialize_operator(
 def run_operator(request_id, pairs, runs, dry_run):
     current_path = os.getcwd()
     operator_runner = OperatorRunner(current_path)
-    jobs = operator_runner.run(request_id, pairs, list(runs))
+    run_ids = list(runs)
+    jobs = (
+        operator_runner.run(request_id, pairs, run_ids)
+        if run_ids
+        else operator_runner.run(request_id, pairs)
+    )
     if dry_run:
         print(json.dumps(jobs, indent=4))
         exit(0)
     else:
         operator_configuration = OperatorConfiguration.load()
-        if not operator_configuration.pipeline.pipeline_id:
+        pipeline_id = operator_configuration.pipeline.get("pipeline_id")
+        if not pipeline_id:
             print(
                 "Need to run voyager-sdk pipeline register before submitting runs to voyager"
             )
@@ -176,6 +182,7 @@ def run_operator(request_id, pairs, runs, dry_run):
 
 
 @operator.command("run_production")
+@click.option("--operator-class", help="Fully-qualified operator class")
 @click.option("--request-id", help="Run Operator based on metadata key igoRequestId")
 @click.option("--pairs", help="Run Operator based on T/N Pairs (path to file)")
 @click.option(
@@ -186,16 +193,23 @@ def run_operator(request_id, pairs, runs, dry_run):
 )
 @click.option("--job-group", help="Job Group Id")
 @click.option("--job-group-notifier", help="Job Group Notifier Id")
-def run_production(request_id, pairs, runs, job_group, job_group_notifier):
+def run_production(
+    operator_class, request_id, pairs, runs, job_group, job_group_notifier
+):
     """Dump (as JSON on stdout) the jobs Beagle will run. Entrypoint of the packaged operator image."""
     operator_runner = OperatorRunner(os.getcwd())
-    jobs = operator_runner.run_production(
-        request_id,
-        pairs,
-        list(runs),
-        job_group_id=job_group,
-        job_group_notifier_id=job_group_notifier,
-    )
+    run_arguments = list(runs)
+    if run_arguments or job_group or job_group_notifier:
+        jobs = operator_runner.run_production(
+            operator_class,
+            request_id,
+            pairs,
+            run_arguments,
+            job_group_id=job_group,
+            job_group_notifier_id=job_group_notifier,
+        )
+    else:
+        jobs = operator_runner.run_production(operator_class, request_id, pairs)
     print(json.dumps(jobs, indent=4))
 
 
@@ -255,7 +269,12 @@ def register_pipeline(output_file_group_slug, output_directory):
     pipeline = OperatorRunner(current_path).register_pipeline(
         output_file_group=output_file_group_slug, output_directory=output_directory
     )
-    print(f"Pipeline successfully registered with id: {pipeline.pipeline_id}")
+    pipeline_id = (
+        pipeline.get("pipeline_id")
+        if hasattr(pipeline, "get")
+        else pipeline.pipeline_id
+    )
+    print(f"Pipeline successfully registered with id: {pipeline_id}")
 
 
 @pipeline.command("print-input-schema")
