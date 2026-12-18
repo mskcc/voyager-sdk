@@ -27,52 +27,44 @@ class SchemaProcessor(object):
                         t["fields"][key] = SchemaProcessor.resolve_cwl_type(value)
                 return t if required else ["null", t]
             elif port_type == "array":
-                resolved_items = (
-                    [
-                        SchemaProcessor.resolve_cwl_type(item)
-                        for item in input_type.get("items")
+                items = input_type.get("items")
+                if isinstance(items, list):
+                    resolved_items = [
+                        SchemaProcessor.resolve_cwl_type(item) for item in items
                     ]
-                    if isinstance(input_type.get("items"), list)
-                    else SchemaProcessor.resolve_cwl_type(input_type.get("items")).get(
-                        "type"
-                    )
-                )
+                elif isinstance(items, str):
+                    resolved_items = items
+                else:
+                    resolved_items = SchemaProcessor.resolve_cwl_type(items)
                 t = {"type": "array", "items": resolved_items}
                 return t if required else ["null", t]
 
         elif isinstance(input_type, list):
             resolved_types = []
-            required = True
             if "null" in input_type:
                 required = False
                 input_type.remove("null")
             for pt in input_type:
                 resolved_types.append(SchemaProcessor.resolve_cwl_type(pt))
-            if required:
-                resolved_types = ["null"].extend(resolved_types)
-                return resolved_types
-            else:
-                return resolved_types[0] if len(resolved_types) == 1 else resolved_types
+            if len(resolved_types) == 1:
+                resolved_types = resolved_types[0]
+            if not required:
+                resolved_types = (
+                    ["null"] + resolved_types
+                    if isinstance(resolved_types, list)
+                    else ["null", resolved_types]
+                )
+            return resolved_types
 
         elif isinstance(input_type, str):
             is_required = True
             simple_type = input_type
-            is_array = True
             if simple_type.endswith("?"):
-                simple_type = simple_type.replace("?", "")
-                t = {"type": simple_type}
                 is_required = False
+                simple_type = simple_type.replace("?", "")
             if simple_type.endswith("[]"):
-                simple_type = input_type
                 simple_type = simple_type.replace("[]", "")
-                is_array = True
-
-            if is_array:
-                ttype = "array"
-                items = simple_type
-                if is_required:
-                    ttype = ["null", "array"]
-                t = {"type": ttype, "items": items}
+                t = {"type": "array", "items": simple_type}
             else:
                 if is_required:
                     t = {"type": simple_type}
