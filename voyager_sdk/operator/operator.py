@@ -1,8 +1,6 @@
 import logging
 from config import Config
-
-from voyager_sdk.protocols.pipeline_cache import PipelineCache
-
+from voyager_sdk.run_repository import RunRepository
 
 config = Config()
 
@@ -17,6 +15,7 @@ class Operator(object):
         run_ids=[],
         pipeline=None,
         pairing=None,
+        pairs=None,
         output_directory_prefix=None,
         file_group=None,
         job_group_id=None,
@@ -29,17 +28,12 @@ class Operator(object):
         if not self.file_group:
             self.file_group = config.default_file_group
         self.files = None
-        self.pairing = pairing
+        self.pairing = pairing if pairing is not None else pairs
         # {"pairs": [{"tumor": "tumorSampleName", "normal": "normalSampleName"}]}
         self.output_directory_prefix = output_directory_prefix
         self._jobs = []
-        self._pipeline = PipelineCache.get_pipeline(
-            pipeline["pipeline_format"],
-            pipeline["pipeline_link"],
-            pipeline["pipeline_version"],
-            pipeline["pipeline_entrypoint"],
-            pipeline.get("nfcore_template", False),
-        )
+        # Pipeline config only (format/link/version/entrypoint). The pipeline schema is resolved once
+        # by `operator create` and stored in .voyager/inputs.json; no clone at runtime.
         self._pipeline = pipeline
         self._job_group_id = job_group_id
         self._job_group_notifier_id = job_group_notifier_id
@@ -52,6 +46,17 @@ class Operator(object):
         :return: ([RunCreator])
         """
         return self._jobs
+
+    def get_runs(self, status=None):
+        """
+        Runs this operator was started with (e.g. the runs of the operator it is chained from),
+        with inputs and outputs resolved to file paths
+        :param status: e.g. "COMPLETED" to skip failed runs
+        :return: [Run]
+        """
+        if not self.run_ids:
+            return []
+        return list(RunRepository.filter(run_ids=self.run_ids, status=status))
 
     def get_output_metadata(self):
         """

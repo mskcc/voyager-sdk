@@ -5,24 +5,29 @@ import shutil
 from pathlib import Path
 from string import Template
 from importlib.resources import files, as_file
-from voyager_sdk.configuration import OperatorConfiguration
+from voyager_sdk.configuration import (
+    OperatorConfiguration,
+    PipelineConfig,
+    OperatorConfig,
+)
 from voyager_sdk.protocols.pipeline_cache import PipelineCache
 
 
 OPERATOR_TEMPLATE = Template(
     '''\
 from voyager_sdk.operator.operator import Operator
+from voyager_sdk.operator.job import Job
 from voyager_sdk.file_repository import FileRepository
 from voyager_sdk.protocols.processors.file_processor import FileProcessor
 
 
-class $operator_name:
-    """Base operator class for the SDK"""
+class $operator_name(Operator):
+    """Operator class for the SDK"""
 
     def __init__(
             self,
             request_id=None,
-            runs=[],
+            run_ids=None,
             pipeline=None,
             pairing=None,
             output_directory_prefix=None,
@@ -32,7 +37,7 @@ class $operator_name:
             **kwargs):
         """
         request_id: metadata key:igoRequestId
-        runs: runs[]
+        run_ids: ids of previous runs
         pipeline: {
             "pipeline_format": "",
             "pipeline_link": "",
@@ -41,18 +46,25 @@ class $operator_name:
         },
         file_group: file_group_id
         """
-        super().__init__(request_id, runs, pipeline, pairing, output_directory_prefix,
-                         file_group, job_group_id,
-                         job_group_notifier_id)
+        super().__init__(
+            request_id=request_id,
+            run_ids=run_ids or [],
+            pipeline=pipeline,
+            pairing=pairing,
+            output_directory_prefix=output_directory_prefix,
+            file_group=file_group,
+            job_group_id=job_group_id,
+            job_group_notifier_id=job_group_notifier_id,
+            **kwargs)
+
 
     def get_jobs(self):
         """
-        :return:  A list of dicts where each dict contains
-            :app: dict in pipeline format
-            :inputs: dict of inputs for the pipeline run
-            :name: run name (Example: TumorSampleName Run 1)
+        :return: A list of Job. Only inputs is required; name, tags, output_metadata,
+            output_directory and app are optional (a missing name is auto-generated):
+                Job(inputs, name=None, tags={}, output_metadata={}, output_directory=None, app=None)
         """
-        pass
+        return []
 '''
 )
 
@@ -84,6 +96,14 @@ class OperatorBootstrapper(object):
         main_directory = operator_file_name.replace("_", "-")
         operator_package = operator_file_name
         operator_directory = os.path.join(base_dir, main_directory)
+        # Resolve first so an invalid pipeline fails before anything is created on disk
+        pipeline_schema = PipelineCache.get_pipeline(
+            pipeline_format,
+            pipeline_link,
+            pipeline_version,
+            pipeline_endpoint,
+            nfcore_template,
+        )
         Path(operator_directory).mkdir(parents=True, exist_ok=True)
         config_path = OperatorConfiguration.config_path(operator_directory)
         OperatorBootstrapper.initialize_config(
@@ -107,7 +127,7 @@ class OperatorBootstrapper(object):
             "templates/README.md", os.path.join(operator_directory, "README.md")
         )
         OperatorBootstrapper.copy_package_file(
-            "templates/requirements.txt",
+            "templates/requirements.txt.template",
             os.path.join(operator_directory, "requirements.txt"),
         )
         OperatorBootstrapper.copy_package_file(
@@ -117,15 +137,16 @@ class OperatorBootstrapper(object):
             "templates/__init__.py.template",
             os.path.join(package_directory, "__init__.py"),
         )
+        OperatorBootstrapper.copy_package_file(
+            "templates/Dockerfile.template",
+            os.path.join(operator_directory, "Dockerfile"),
+        )
+        OperatorBootstrapper.copy_package_file(
+            "templates/dockerignore.template",
+            os.path.join(operator_directory, ".dockerignore"),
+        )
         OperatorBootstrapper.update_setup_py(
             operator_name, main_directory, operator_directory
-        )
-        pipeline_schema = PipelineCache.get_pipeline(
-            pipeline_format,
-            pipeline_link,
-            pipeline_version,
-            pipeline_endpoint,
-            nfcore_template,
         )
         input_schema_path = OperatorConfiguration.input_schema_path(operator_directory)
         OperatorBootstrapper.initialize_input_schema(
@@ -174,24 +195,21 @@ class OperatorBootstrapper(object):
         nfcore_template=False,
     ):
         Path(config_path).parent.mkdir(parents=True, exist_ok=True)
-        config = {
-            "pipeline": {
-                "pipeline_id": None,
-                "pipeline_name": pipeline_name,
-                "pipeline_link": pipeline_link,
-                "pipeline_version": pipeline_version,
-                "pipeline_entrypoint": pipeline_entrypoint,
-                "pipeline_format": pipeline_format,
-                "nfcore_template": nfcore_template,
-            },
-            "operator": {
-                "operator_id": None,
-                "class_name": operator_name,
-                "package_name": operator_package,
-            },
-        }
-        with open(config_path, "w") as f:
-            json.dump(config, f, indent=4)
+        operator_configuration = OperatorConfiguration({}, None)
+        operator_configuration.pipeline = PipelineConfig(
+            pipeline_name=pipeline_name,
+            pipeline_link=pipeline_link,
+            pipeline_version=pipeline_version,
+            pipeline_entrypoint=pipeline_entrypoint,
+            pipeline_format=pipeline_format,
+            nfcore_template=nfcore_template,
+        )
+        operator_configuration.operator = OperatorConfig(
+            class_name=operator_name,
+            package_name=operator_package,
+            args=["igoRequestId"],
+        )
+        operator_configuration.dump(config_path)
 
     @staticmethod
     def initialize_input_schema(input_schema_path, input_schema):

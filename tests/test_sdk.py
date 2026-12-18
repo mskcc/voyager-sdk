@@ -128,7 +128,7 @@ def test_bootstrap_creates_project(tmp_path, monkeypatch):
         {"id": "sample"}
     ]
     assert (
-        "class SampleOperator:"
+        "class SampleOperator(Operator):"
         in (project / "sample_operator" / "sample_operator.py").read_text()
     )
     assert (project / "setup.py").is_file()
